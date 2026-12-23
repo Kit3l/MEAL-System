@@ -822,8 +822,10 @@ app.get("/api/projects/:id/budget", async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 app.post("/api/kobo/webhook", async (req, res) => {
-  const secret = req.headers["x-kobo-secret"] || req.query.secret;
-  if (secret !== process.env.API_SECRET) return err(res, "Unauthorized", 401);
+  // Header only: a secret in the web address ends up in logs and browser history.
+  // If API_SECRET is not set, refuse everything rather than let everyone in.
+  const secret = req.headers["x-kobo-secret"];
+  if (!process.env.API_SECRET || secret !== process.env.API_SECRET) return err(res, "Unauthorized", 401);
 
   const submission = req.body;
   console.log(`[KoboWebhook] Received submission ID: ${submission["_id"]}`);

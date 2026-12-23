@@ -45,6 +45,8 @@ h1 { font: 900 28px/1.2 var(--head); letter-spacing: -0.02em; color: var(--green
 .field label { display: block; font: 600 14px var(--head); margin-bottom: 8px; }
 .field input { width: 100%; font: 16px var(--body); color: var(--black); background: var(--warm); border: 1px solid var(--field-line); border-radius: 10px; padding: 13px 14px; }
 .field input:focus { outline: 3px solid var(--orange-soft); border-color: var(--green); background: #fff; }
+[hidden] { display: none !important; }
+.hint { font-size: 14px; color: var(--grey); margin-top: 6px; }
 .forgot-link { display: inline-block; font-size: 15px; margin-bottom: 24px; }
 
 button { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px; font: 700 15px var(--head); cursor: pointer; }
@@ -101,7 +103,7 @@ dialog .link-button { display: block; margin: 18px auto 0; }
 <main class="signin">
   <div class="signin-inner">
     <img class="logo" src="dlci-logo.png" alt="Drylands Learning and Capacity Building Initiative">
-    <h1>Sign in</h1>
+    <h1 id="page-heading">Sign in</h1>
 
     <div class="error-box" id="error-box" role="alert"></div>
     <div class="success-box" id="success-box" role="status"></div>
@@ -119,7 +121,21 @@ dialog .link-button { display: block; margin: 18px auto 0; }
       <button class="btn-signin" id="signin-btn" type="submit"><span id="signin-label">Sign in</span></button>
     </form>
 
-    <button class="btn-google" type="button" onclick="signInGoogle()">
+    <form id="reset-form" onsubmit="saveNewPassword(event)" hidden>
+      <div class="field">
+        <label for="new-password">New password</label>
+        <input type="password" id="new-password" autocomplete="new-password" minlength="8" aria-describedby="password-hint" required>
+        <div class="hint" id="password-hint">At least 8 characters</div>
+      </div>
+      <div class="field">
+        <label for="confirm-password">Type it again</label>
+        <input type="password" id="confirm-password" autocomplete="new-password" required>
+      </div>
+      <button class="btn-signin" id="reset-btn" type="submit">Save new password</button>
+      <button class="link-button" type="button" onclick="cancelReset()">Back to sign in</button>
+    </form>
+
+    <button class="btn-google" id="google-btn" type="button" onclick="signInGoogle()">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -158,6 +174,11 @@ dialog .link-button { display: block; margin: 18px auto 0; }
 <script>
 const SUPABASE_URL  = 'https://lwxgkqnuhmrxszbfqqzn.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3eGdrcW51aG1yeHN6YmZxcXpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwOTE5MTMsImV4cCI6MjA5MDY2NzkxM30.nksc-1FM28AHWUjtZ80SBquTbfSeBkEYyd3_-mDAdss';
+
+// Read the reset link before Supabase clears it from the address bar
+const linkParams = new URLSearchParams(location.hash.slice(1));
+if (linkParams.get('type') === 'recovery') sessionStorage.setItem('resetting-password', '1');
+
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
 
@@ -212,7 +233,7 @@ async function forgotPassword() {
     redirectTo: window.location.origin + '/login.html'
   });
   if (error) showError(error.message);
-  else showSuccess('Password reset email sent. Check your inbox.');
+  else showSuccess('If that address has an account, a reset link is on its way. Check your inbox and spam folder.');
 }
 
 // Contact administrator: hands a prepared email to the visitor's own mail app or Gmail
@@ -235,9 +256,42 @@ function sendContact(event) {
 }
 if (location.hash === '#contact') openContact(); // linked from landing.html
 
-// Redirect if already signed in
+// ── Setting a new password after a reset link ──
+function showResetForm(on) {
+  document.getElementById('page-heading').textContent = on ? 'Choose a new password' : 'Sign in';
+  document.getElementById('reset-form').hidden = !on;
+  document.getElementById('login-form').hidden = on;
+  document.getElementById('google-btn').hidden = on;
+  if (on) document.getElementById('new-password').focus();
+}
+async function saveNewPassword(event) {
+  event.preventDefault();
+  const password = document.getElementById('new-password').value;
+  if (password !== document.getElementById('confirm-password').value) return showError('The two passwords do not match.');
+  const btn = document.getElementById('reset-btn');
+  btn.disabled = true;
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) { btn.disabled = false; return showError(error.message); }
+  sessionStorage.removeItem('resetting-password');
+  showSuccess('Password changed. Taking you to the system.');
+  setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+}
+async function cancelReset() {
+  sessionStorage.removeItem('resetting-password');
+  await sb.auth.signOut(); // the reset link signs people in, so undo that
+  showResetForm(false);
+}
+
 sb.auth.getSession().then(({ data: { session } }) => {
-  if (session) window.location.href = 'index.html';
+  const resetting = sessionStorage.getItem('resetting-password');
+  if (session && resetting) return showResetForm(true);
+  sessionStorage.removeItem('resetting-password');
+  if (session) { window.location.href = 'index.html'; return; } // already signed in
+  if (resetting || linkParams.get('error_code') === 'otp_expired') {
+    showError('That reset link has expired or was already used. Enter your email and choose Forgot password? to get a new one.');
+  } else if (linkParams.get('error_description')) {
+    showError(linkParams.get('error_description'));
+  }
 });
 </script>
 </body>

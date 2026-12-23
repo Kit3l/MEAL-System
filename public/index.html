@@ -5,6 +5,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; connect-src *;">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DLCI MEAL System — Dashboard</title>
+<script>
+// Password reset links that open the app are handed to the login page, which has the new-password form
+if (/type=recovery|error_code=/.test(location.hash)) location.replace('login.html' + location.hash);
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -244,8 +248,18 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 @keyframes spin { to{transform:rotate(360deg)} }
 
 
+.menu-btn, .nav-backdrop { display: none; }
 @media(max-width:960px){
-  .sidebar{display:none;}
+  .menu-btn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-10px;background:none;border:0;border-radius:10px;color:var(--forest-dark);cursor:pointer;}
+  .menu-btn:focus-visible{outline:3px solid var(--orange);}
+  .sidebar{position:fixed;left:0;top:0;z-index:800;width:min(280px,84vw);height:100%;min-height:0;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s;}
+  .nav-open .sidebar{transform:none;visibility:visible;}
+  .nav-open .nav-backdrop{display:block;position:fixed;inset:0;z-index:790;background:rgba(0,40,18,.6);}
+  .nav-item{padding:12px;font-size:15px;}
+  .card{padding:20px 16px;}
+  .card-header{flex-wrap:wrap;}
+  .card:has(> .proj-table){overflow-x:auto;}
+  .proj-table{min-width:640px;}
   .content{padding:22px 16px 72px;}
   .topbar{padding:0 16px;}
   .form-grid-2,.form-grid-3{grid-template-columns:1fr;}
@@ -256,6 +270,23 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
   .detail-meta{grid-template-columns:1fr 1fr;}
   .kobo-form-row{grid-template-columns:1fr;}
 }
+@media(max-width:600px){
+  .page-actions{flex-wrap:wrap;}
+  .doc-item{flex-wrap:wrap;}
+  .doc-item .doc-name{flex:1 1 100%;order:-1;white-space:normal;overflow-wrap:anywhere;}
+  .lf-table{min-width:760px;}
+  .log-line > span{min-width:0;overflow-wrap:anywhere;}
+  .api-indicator, .topbar-right .btn[onclick="saveDraft()"]{display:none;}
+  .ms-item{flex-wrap:wrap;}
+  .ms-title{flex-basis:100%;}
+  .pmp-field-row{grid-template-columns:1fr;}
+  .risk-row-input{grid-template-columns:1fr 1fr;}
+  .risk-row-input > :first-child, .risk-row-input > :nth-child(4){grid-column:1 / -1;}
+  .form-footer{padding:14px 16px;}
+  .edit-modal-overlay{padding:8px;}
+  .edit-panel-body{padding:18px 16px;}
+}
+@media(prefers-reduced-motion:reduce){ .sidebar{transition:none !important;} }
 
 .activity-item { background: var(--bg-light); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px;  }
 .activity-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
@@ -357,7 +388,8 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 <div class="layout">
 
 <!-- ════ SIDEBAR ════ -->
-<aside class="sidebar">
+<div class="nav-backdrop" id="nav-backdrop" onclick="closeNav()"></div>
+<aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <img src="dlci-logo.png" alt="Drylands Learning and Capacity Building Initiative" class="brand-logo-img">
   </div>
@@ -395,6 +427,9 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 <div class="main">
   <div class="topbar">
     <div class="topbar-left">
+      <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false" onclick="openNav()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
       <div class="topbar-breadcrumb">
         <span id="breadcrumb-root">Dashboard</span>
         <span id="breadcrumb-sep" style="display:none"> › </span>
@@ -727,7 +762,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
         </div>
         <div id="sync-log" class="sync-log">
           <div class="log-line"><span class="log-time">System</span><span style="color:var(--text-muted);">KoboToolbox sync panel ready. Enter form UID and click Sync Now.</span></div>
-          <div class="log-line"><span class="log-time">Webhook</span><span style="color:var(--text-muted);">Configure at: <span id="webhook-url-display">your-railway-url/api/kobo/webhook?secret=meal2025secret</span></span></div>
+          <div class="log-line"><span class="log-time">Webhook</span><span style="color:var(--text-muted);">Configure at: <span id="webhook-url-display">your-railway-url/api/kobo/webhook</span> (send the secret in an x-kobo-secret header)</span></div>
         </div>
       </div>
     </div>
@@ -1137,6 +1172,18 @@ const API_BASE      = 'https://meal-system-production.up.railway.app';
 const SUPABASE_URL  = 'https://lwxgkqnuhmrxszbfqqzn.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3eGdrcW51aG1yeHN6YmZxcXpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwOTE5MTMsImV4cCI6MjA5MDY2NzkxM30.nksc-1FM28AHWUjtZ80SBquTbfSeBkEYyd3_-mDAdss';
 
+// ── SAFE OUTPUT ──
+// Everything people type is shown through esc(), so it appears as text and never runs as code.
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+// Links may only be web addresses: blocks javascript: and similar, and adds https:// when it was left off.
+function safeUrl(v) {
+  const u = String(v ?? '').trim();
+  if (/^https?:\/\//i.test(u)) return esc(u);
+  return !u || /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : esc('https://' + u);
+}
+
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
 
@@ -1256,7 +1303,22 @@ async function checkApi() {
   } catch { document.getElementById('api-status-text').textContent = 'API offline'; }
 }
 
+// ── PHONE NAVIGATION ──
+function openNav() {
+  document.body.classList.add('nav-open');
+  document.getElementById('menu-btn').setAttribute('aria-expanded', 'true');
+  document.querySelector('.nav-item.active, .nav-item')?.focus();
+}
+function closeNav() {
+  if (!document.body.classList.contains('nav-open')) return;
+  document.body.classList.remove('nav-open');
+  document.getElementById('menu-btn').setAttribute('aria-expanded', 'false');
+  document.getElementById('menu-btn').focus();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+
 function showView(name) {
+  closeNav();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -1397,7 +1459,7 @@ function renderActivities() {
       </div>
       <div class="form-grid form-grid-2" style="margin-bottom:14px;">
         <div class="field span-2"><label class="field-label">Activity Name <span class="req">*</span></label>
-          <input type="text" class="field-input" id="act-name-${act.id}" placeholder="e.g. Community training on sustainable land management — Turkana North" value="${(act._name||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="field-input" id="act-name-${act.id}" placeholder="e.g. Community training on sustainable land management — Turkana North" value="${esc(act._name)}">
         </div>
         <div class="field"><label class="field-label">Result Level</label>
           <select class="field-select" id="act-level-${act.id}">
@@ -1406,13 +1468,13 @@ function renderActivities() {
           </select>
         </div>
         <div class="field"><label class="field-label">Unit of Measurement</label>
-          <input type="text" class="field-input" id="act-unit-${act.id}" placeholder="Number, %, Score, HH" value="${(act._unit||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="field-input" id="act-unit-${act.id}" placeholder="Number, %, Score, HH" value="${esc(act._unit)}">
         </div>
         <div class="field"><label class="field-label">Activity Budget (USD)</label>
-          <input type="number" class="field-input" id="act-budget-${act.id}" placeholder="0.00" min="0" step="0.01" value="${act._budget||''}" oninput="updateBudgetBar()">
+          <input type="number" class="field-input" id="act-budget-${act.id}" placeholder="0.00" min="0" step="0.01" value="${esc(act._budget||'')}" oninput="updateBudgetBar()">
         </div>
         <div class="field"><label class="field-label">Actual Spend (USD)</label>
-          <input type="number" class="field-input" id="act-spend-${act.id}" placeholder="0.00" min="0" step="0.01" value="${act._spend||''}" oninput="calcActVariance(${act.id})">
+          <input type="number" class="field-input" id="act-spend-${act.id}" placeholder="0.00" min="0" step="0.01" value="${esc(act._spend||'')}" oninput="calcActVariance(${act.id})">
         </div>
         <div class="field"><label class="field-label">Collection Frequency</label>
           <select class="field-select" id="act-freq-${act.id}">
@@ -1423,10 +1485,10 @@ function renderActivities() {
           </select>
         </div>
         <div class="field"><label class="field-label">Responsible (PMP)</label>
-          <input type="text" class="field-input" id="act-resp-${act.id}" placeholder="Person responsible for data collection" value="${(act._resp||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="field-input" id="act-resp-${act.id}" placeholder="Person responsible for data collection" value="${esc(act._resp)}">
         </div>
         <div class="field"><label class="field-label">Analysis Method (PMP)</label>
-          <input type="text" class="field-input" id="act-analysis-${act.id}" placeholder="e.g. Frequency tables, disaggregation by sex" value="${(act._analysis||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="field-input" id="act-analysis-${act.id}" placeholder="e.g. Frequency tables, disaggregation by sex" value="${esc(act._analysis)}">
         </div>
         <div class="field"><label class="field-label">Data Review Frequency</label>
           <select class="field-select" id="act-review-${act.id}">
@@ -1443,14 +1505,14 @@ function renderActivities() {
         <div style="font-family:var(--font-head);font-size:12px;font-weight:700;" id="act-var-${act.id}">—</div>
       </div>
       <div class="ta-widget" style="margin-bottom:14px;">
-        <div class="ta-row"><div class="ta-lbl">Baseline</div><input type="number" class="ta-input" id="act-base-${act.id}" placeholder="Starting value" value="${act._base||''}"></div>
-        <div class="ta-row"><div class="ta-lbl">Target</div><input type="number" class="ta-input" id="act-tgt-${act.id}" placeholder="Target value" value="${act._tgt||''}" oninput="calcActPct(${act.id})"></div>
-        <div class="ta-row"><div class="ta-lbl">Actual</div><input type="number" class="ta-input" id="act-actual-${act.id}" placeholder="Actual achieved" value="${act._actual||''}" oninput="calcActPct(${act.id})"></div>
+        <div class="ta-row"><div class="ta-lbl">Baseline</div><input type="number" class="ta-input" id="act-base-${act.id}" placeholder="Starting value" value="${esc(act._base||'')}"></div>
+        <div class="ta-row"><div class="ta-lbl">Target</div><input type="number" class="ta-input" id="act-tgt-${act.id}" placeholder="Target value" value="${esc(act._tgt||'')}" oninput="calcActPct(${act.id})"></div>
+        <div class="ta-row"><div class="ta-lbl">Actual</div><input type="number" class="ta-input" id="act-actual-${act.id}" placeholder="Actual achieved" value="${esc(act._actual||'')}" oninput="calcActPct(${act.id})"></div>
         <div class="pct-row"><div class="pct-bar-wrap-sm"><div class="pct-bar-fill-sm" id="act-pct-bar-${act.id}" style="width:0%"></div></div><div class="pct-val" id="act-pct-val-${act.id}">—</div></div>
       </div>
       <div class="impact-field" style="margin-bottom:14px;">
         <div class="impact-label">Impact Statement</div>
-        <textarea class="field-textarea" id="act-impact-${act.id}" placeholder="Describe the expected or observed impact of this activity on the target community…" style="min-height:70px;background:transparent;">${act._impact||''}</textarea>
+        <textarea class="field-textarea" id="act-impact-${act.id}" placeholder="Describe the expected or observed impact of this activity on the target community…" style="min-height:70px;background:transparent;">${esc(act._impact||'')}</textarea>
       </div>
       <div style="margin-bottom:12px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
@@ -1461,15 +1523,15 @@ function renderActivities() {
           <div class="milestone-row">
             <div style="color:var(--text-muted);font-size:14px;flex-shrink:0;">⠿</div>
             <div class="ms-grid">
-              <input type="text" class="ms-input" id="ach-title-${ach.id}" placeholder="Achievement description" value="${(ach._title||'').replace(/"/g,'&quot;')}">
-              <input type="date" class="ms-input" id="ach-date-${ach.id}" value="${ach._date||''}">
+              <input type="text" class="ms-input" id="ach-title-${ach.id}" placeholder="Achievement description" value="${esc(ach._title)}">
+              <input type="date" class="ms-input" id="ach-date-${ach.id}" value="${esc(ach._date||'')}">
               <select class="ms-select" id="ach-status-${ach.id}">
                 <option value="not_started" ${(ach._status||'not_started')==='not_started'?'selected':''}>Not started</option>
                 <option value="in_progress" ${ach._status==='in_progress'?'selected':''}>In progress</option>
                 <option value="completed"   ${ach._status==='completed'?'selected':''}>Completed</option>
                 <option value="delayed"     ${ach._status==='delayed'?'selected':''}>Delayed</option>
               </select>
-              <input type="text" class="ms-input" id="ach-resp-${ach.id}" placeholder="Responsible" value="${(ach._resp||'').replace(/"/g,'&quot;')}">
+              <input type="text" class="ms-input" id="ach-resp-${ach.id}" placeholder="Responsible" value="${esc(ach._resp)}">
             </div>
             <button class="btn btn-danger btn-sm" style="padding:6px 10px;flex-shrink:0;" onclick="removeAchievementFromActivity(${act.id},${ach.id})">✕</button>
           </div>`).join('') : '<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">No achievements yet for this activity.</div>'}
@@ -1478,7 +1540,7 @@ function renderActivities() {
         <div class="verify-title">Verification & Data Sources</div>
         <div class="verify-row">
           <span style="font-size:12px;color:var(--text-muted);width:100px;flex-shrink:0;font-family:var(--font-head);">Data Source</span>
-          <input type="text" class="verify-input" id="act-src-${act.id}" placeholder="e.g. KoboToolbox survey, Training registers, Attendance sheets" value="${(act._src||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="verify-input" id="act-src-${act.id}" placeholder="e.g. KoboToolbox survey, Training registers, Attendance sheets" value="${esc(act._src)}">
         </div>
         <div class="verify-row">
           <span style="font-size:12px;color:var(--text-muted);width:100px;flex-shrink:0;font-family:var(--font-head);">Attach File</span>
@@ -1490,7 +1552,7 @@ function renderActivities() {
         </div>
         <div class="verify-row">
           <span style="font-size:12px;color:var(--text-muted);width:100px;flex-shrink:0;font-family:var(--font-head);">Media Link</span>
-          <input type="url" class="verify-input" id="act-media-${act.id}" placeholder="https:// — Google Drive, YouTube, Dropbox link" value="${(act._media||'').replace(/"/g,'&quot;')}">
+          <input type="url" class="verify-input" id="act-media-${act.id}" placeholder="https:// — Google Drive, YouTube, Dropbox link" value="${esc(act._media)}">
         </div>
       </div>
     </div>`).join('');
@@ -1543,10 +1605,10 @@ function renderAchievementsSummary() {
       const resp  = document.getElementById('ach-resp-' + ach.id)?.value || '—';
       const actIdx = activities.findIndex(a => a.id === ach.actId);
       return `<div class="ms-item">
-        <div class="ms-title">${title}<span class="ach-from-activity" style="margin-left:8px;">Activity ${actIdx + 1}</span></div>
-        <div style="font-size:12px;color:var(--text-muted);">${date}</div>
-        <div>${msB[status] || status}</div>
-        <div style="font-size:12px;color:var(--text-muted);">${resp}</div>
+        <div class="ms-title">${esc(title)}<span class="ach-from-activity" style="margin-left:8px;">Activity ${actIdx + 1}</span></div>
+        <div style="font-size:12px;color:var(--text-muted);">${esc(date)}</div>
+        <div>${msB[status] || esc(status)}</div>
+        <div style="font-size:12px;color:var(--text-muted);">${esc(resp)}</div>
       </div>`;
     }).join('')}`;
 }
@@ -1559,10 +1621,10 @@ function renderRisks() {
   const sel = (v, opt) => (v === opt ? ' selected' : '');
   el.innerHTML = risks.map(r => `
     <div class="risk-row-input">
-      <input class="risk-input" id="risk-desc-${r.id}" type="text" placeholder="Describe the risk…" value="${(r._desc||'').replace(/"/g,'&quot;')}">
+      <input class="risk-input" id="risk-desc-${r.id}" type="text" placeholder="Describe the risk…" value="${esc(r._desc)}">
       <select class="risk-select" id="risk-lkh-${r.id}"><option value="low"${sel(r._lkh,'low')}>Low</option><option value="medium"${sel(r._lkh||'medium','medium')}>Medium</option><option value="high"${sel(r._lkh,'high')}>High</option><option value="critical"${sel(r._lkh,'critical')}>Critical</option></select>
       <select class="risk-select" id="risk-imp-${r.id}"><option value="low"${sel(r._imp,'low')}>Low</option><option value="medium"${sel(r._imp||'medium','medium')}>Medium</option><option value="high"${sel(r._imp,'high')}>High</option><option value="critical"${sel(r._imp,'critical')}>Critical</option></select>
-      <input class="risk-input" id="risk-mit-${r.id}" type="text" placeholder="Mitigation strategy…" value="${(r._mit||'').replace(/"/g,'&quot;')}">
+      <input class="risk-input" id="risk-mit-${r.id}" type="text" placeholder="Mitigation strategy…" value="${esc(r._mit)}">
       <button class="btn btn-danger" style="padding:5px 8px;font-size:13px;" onclick="removeRisk(${r.id})">✕</button>
     </div>`).join('');
 }
@@ -1875,19 +1937,19 @@ function renderProjectRow(p, isDashboard) {
     planning: '<span class="badge badge-blue">Planning</span>',
     review:   '<span class="badge badge-yellow">Review</span>',
     closed:   '<span class="badge badge-blue">Closed</span>',
-  }[p.status] || p.status;
+  }[p.status] || esc(p.status);
   if (isDashboard) return `<tr>
-    <td><div class="proj-title-cell" onclick="viewProject('${p.id}')">${p.title||'—'}</div><div style="font-size:11px;color:var(--text-muted);margin-top:1px;font-family:monospace;">${p.code||''}</div></td>
-    <td>${p.thematic_area||'—'}</td><td>${p.country||'—'}</td><td>${statusBadge}</td>
+    <td><div class="proj-title-cell" onclick="viewProject('${p.id}')">${esc(p.title||'—')}</div><div style="font-size:11px;color:var(--text-muted);margin-top:1px;font-family:monospace;">${esc(p.code||'')}</div></td>
+    <td>${esc(p.thematic_area||'—')}</td><td>${esc(p.country||'—')}</td><td>${statusBadge}</td>
     <td><span class="mini-bar-wrap"><span class="mini-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${color}"></span></span><span style="font-size:12px;color:${color};font-weight:700;font-family:var(--font-head);">${rate?rate+'%':'—'}</span></td>
     <td style="font-size:12px;">${p.milestone_count||0}</td><td style="font-size:12px;">${p.risk_count||0}</td></tr>`;
   return `<tr>
-    <td><div class="proj-title-cell" onclick="viewProject('${p.id}')">${p.title||'—'}</div><div style="font-size:11px;color:var(--text-muted);margin-top:1px;font-family:monospace;">${p.code||''}</div></td>
-    <td>${p.thematic_area||'—'}</td><td>${p.country||'—'}</td><td>${statusBadge}</td>
+    <td><div class="proj-title-cell" onclick="viewProject('${p.id}')">${esc(p.title||'—')}</div><div style="font-size:11px;color:var(--text-muted);margin-top:1px;font-family:monospace;">${esc(p.code||'')}</div></td>
+    <td>${esc(p.thematic_area||'—')}</td><td>${esc(p.country||'—')}</td><td>${statusBadge}</td>
     <td><span class="mini-bar-wrap"><span class="mini-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${color}"></span></span><span style="font-size:12px;color:${color};font-weight:700;font-family:var(--font-head);">${rate?rate+'%':'—'}</span></td>
     <td><div style="display:flex;gap:6px;">
       <button class="btn btn-ghost btn-sm" onclick="viewProject('${p.id}')">View</button>
-      <button class="btn btn-danger btn-sm" onclick="openDeleteModal('${p.id}','${(p.title||'').replace(/'/g,"\'")}')">Delete</button>
+      <button class="btn btn-danger btn-sm" data-title="${esc(p.title)}" onclick="openDeleteModal('${p.id}', this.dataset.title)">Delete</button>
     </div></td></tr>`;
 }
 
@@ -1906,14 +1968,14 @@ async function viewProject(id) {
     const statusBadge = { active:'<span class="badge badge-green">Active</span>', planning:'<span class="badge badge-blue">Planning</span>', review:'<span class="badge badge-yellow">Review</span>', closed:'<span class="badge badge-blue">Closed</span>' }[p.status]||'';
     document.getElementById('detail-status-badge').innerHTML = statusBadge;
     document.getElementById('detail-meta').innerHTML = `
-      <div class="meta-item"><div class="meta-label">Organisation</div><div class="meta-value">${p.organisation||'—'}</div></div>
-      <div class="meta-item"><div class="meta-label">Donor</div><div class="meta-value">${p.donor||'—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Organisation</div><div class="meta-value">${esc(p.organisation||'—')}</div></div>
+      <div class="meta-item"><div class="meta-label">Donor</div><div class="meta-value">${esc(p.donor||'—')}</div></div>
       <div class="meta-item"><div class="meta-label">Budget (USD)</div><div class="meta-value">${p.budget_usd?'$'+Number(p.budget_usd).toLocaleString():'—'}</div></div>
-      <div class="meta-item"><div class="meta-label">Start Date</div><div class="meta-value">${p.start_date||'—'}</div></div>
-      <div class="meta-item"><div class="meta-label">End Date</div><div class="meta-value">${p.end_date||'—'}</div></div>
-      <div class="meta-item"><div class="meta-label">Country / Region</div><div class="meta-value">${p.country||'—'}${p.county_region?' · '+p.county_region:''}</div></div>
-      <div class="meta-item"><div class="meta-label">Project Manager</div><div class="meta-value">${p.project_manager||'—'}</div></div>
-      <div class="meta-item"><div class="meta-label">M&E Officer</div><div class="meta-value">${p.me_officer||'—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Start Date</div><div class="meta-value">${esc(p.start_date||'—')}</div></div>
+      <div class="meta-item"><div class="meta-label">End Date</div><div class="meta-value">${esc(p.end_date||'—')}</div></div>
+      <div class="meta-item"><div class="meta-label">Country / Region</div><div class="meta-value">${esc(p.country||'—')}${p.county_region?' · '+esc(p.county_region):''}</div></div>
+      <div class="meta-item"><div class="meta-label">Project Manager</div><div class="meta-value">${esc(p.project_manager||'—')}</div></div>
+      <div class="meta-item"><div class="meta-label">M&E Officer</div><div class="meta-value">${esc(p.me_officer||'—')}</div></div>
       <div class="meta-item"><div class="meta-label">Total Beneficiaries</div><div class="meta-value">${p.beneficiaries_total?Number(p.beneficiaries_total).toLocaleString():'—'}${p.beneficiaries_female?' (F: '+p.beneficiaries_female.toLocaleString()+')':''}</div></div>`;
 
     const inds = p.indicators||[];
@@ -1934,16 +1996,16 @@ async function viewProject(id) {
       const r2 = ind.achievement_rate ? Math.round(ind.achievement_rate) : null;
       const c  = !r2?'var(--text-muted)':r2>=80?'var(--green)':r2>=50?'var(--amber)':'var(--red)';
       const tl = !r2?'':r2>=80?'<span class="badge badge-green" style="float:right">On Track</span>':r2>=50?'<span class="badge badge-yellow" style="float:right">At Risk</span>':'<span class="badge badge-maroon" style="float:right">Off Track</span>';
-      return `<div class="ind-item"><div class="ind-name">${ind.name||'—'} ${tl}</div><div class="ind-stats"><div><span class="ind-stat-val">${ind.baseline_value??'—'}</span>Baseline</div><div><span class="ind-stat-val">${ind.overall_target??'—'}</span>Target</div><div><span class="ind-stat-val" style="color:${c}">${ind.overall_actual??'—'}</span>Actual</div><div><span class="ind-stat-val" style="color:${c}">${r2?r2+'%':'—'}</span>Achievement</div><div><span class="ind-stat-val" style="font-size:11px;color:var(--text-muted)">${ind.unit_of_measurement||''}</span>Unit</div></div><div class="pct-bar-wrap"><div class="pct-bar-fill" style="width:${Math.min(r2||0,100)}%;background:${c};"></div></div></div>`;
+      return `<div class="ind-item"><div class="ind-name">${esc(ind.name||'—')} ${tl}</div><div class="ind-stats"><div><span class="ind-stat-val">${esc(ind.baseline_value??'—')}</span>Baseline</div><div><span class="ind-stat-val">${esc(ind.overall_target??'—')}</span>Target</div><div><span class="ind-stat-val" style="color:${c}">${esc(ind.overall_actual??'—')}</span>Actual</div><div><span class="ind-stat-val" style="color:${c}">${r2?r2+'%':'—'}</span>Achievement</div><div><span class="ind-stat-val" style="font-size:11px;color:var(--text-muted)">${esc(ind.unit_of_measurement||'')}</span>Unit</div></div><div class="pct-bar-wrap"><div class="pct-bar-fill" style="width:${Math.min(r2||0,100)}%;background:${c};"></div></div></div>`;
     }).join('') : '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No activities recorded yet.</div>';
 
     const ms = p.milestones||[];
     const msB = { not_started:'<span class="badge badge-blue">Not started</span>', in_progress:'<span class="badge badge-yellow">In progress</span>', completed:'<span class="badge badge-green">Completed</span>', delayed:'<span class="badge badge-maroon">Delayed</span>', cancelled:'<span class="badge" style="color:var(--text-muted);">Cancelled</span>' };
-    document.getElementById('detail-milestones').innerHTML = ms.length ? ms.map(m=>`<div class="ms-item"><div class="ms-title">${m.title||'—'}</div><div style="font-size:12px;color:var(--text-muted);">${m.due_date||''}</div><div>${msB[m.status]||m.status}</div><div style="font-size:12px;color:var(--text-muted);">${m.responsible||''}</div></div>`).join('') : '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No achievements recorded yet.</div>';
+    document.getElementById('detail-milestones').innerHTML = ms.length ? ms.map(m=>`<div class="ms-item"><div class="ms-title">${esc(m.title||'—')}</div><div style="font-size:12px;color:var(--text-muted);">${esc(m.due_date||'')}</div><div>${msB[m.status]||esc(m.status)}</div><div style="font-size:12px;color:var(--text-muted);">${esc(m.responsible||'')}</div></div>`).join('') : '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No achievements recorded yet.</div>';
 
     const rks = p.risks||[];
     const rc = s => s==='low'?'var(--green)':s==='medium'?'var(--amber)':s==='high'?'var(--orange-dark)':'var(--red)';
-    document.getElementById('detail-risks').innerHTML = rks.length ? `<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;padding:0 14px 8px;border-bottom:1px solid var(--border);margin-bottom:8px;"><span style="font-size:12px;font-weight:700;color:var(--text-muted);font-family:var(--font-head);">Risk</span><span style="font-size:12px;font-weight:700;color:var(--text-muted);font-family:var(--font-head);">Likelihood</span><span style="font-size:12px;font-weight:700;color:var(--text-muted);font-family:var(--font-head);">Impact</span></div>`+rks.map(r=>`<div class="risk-item"><div style="color:var(--text-primary);font-weight:500;">${r.title||'—'}${r.mitigation?'<div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Mitigation: '+r.mitigation+'</div>':''}</div><div style="color:${rc(r.likelihood)};font-weight:700;font-family:var(--font-head);font-size:12px;text-transform:capitalize;">${r.likelihood||'—'}</div><div style="color:${rc(r.impact)};font-weight:700;font-family:var(--font-head);font-size:12px;text-transform:capitalize;">${r.impact||'—'}</div></div>`).join('') : '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No risks recorded yet.</div>';
+    document.getElementById('detail-risks').innerHTML = rks.length ? `<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;padding:0 14px 8px;border-bottom:1px solid var(--border);margin-bottom:8px;"><span style="font-size:12px;font-weight:700;color:var(--text-muted);font-family:var(--font-head);">Risk</span><span style="font-size:12px;font-weight:700;color:var(--text-muted);font-family:var(--font-head);">Likelihood</span><span style="font-size:12px;font-weight:700;color:var(--text-muted);font-family:var(--font-head);">Impact</span></div>`+rks.map(r=>`<div class="risk-item"><div style="color:var(--text-primary);font-weight:500;">${esc(r.title||'—')}${r.mitigation?'<div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Mitigation: '+esc(r.mitigation)+'</div>':''}</div><div style="color:${rc(r.likelihood)};font-weight:700;font-family:var(--font-head);font-size:12px;text-transform:capitalize;">${esc(r.likelihood||'—')}</div><div style="color:${rc(r.impact)};font-weight:700;font-family:var(--font-head);font-size:12px;text-transform:capitalize;">${esc(r.impact||'—')}</div></div>`).join('') : '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No risks recorded yet.</div>';
 
     // ✏️ CHANGE 1: Render project documents in detail view
     renderDetailDocuments(p.project_documents || []);
@@ -1961,10 +2023,10 @@ function renderDetailDocuments(docs) {
   const typeLabel = { logframe: 'Logframe', gantt: 'Gantt Chart', other: 'Other' };
   el.innerHTML = docs.map(d => `
     <div class="doc-item">
-      <span class="doc-type-badge doc-type-${d.document_type||'other'}">${typeLabel[d.document_type]||'Other'}</span>
-      <span class="doc-name">${d.file_name||'Document'}</span>
+      <span class="doc-type-badge doc-type-${esc(d.document_type||'other')}">${typeLabel[d.document_type]||'Other'}</span>
+      <span class="doc-name">${esc(d.file_name||'Document')}</span>
       <span class="doc-size">${d.file_size ? (d.file_size/1024).toFixed(0)+'KB' : ''}</span>
-      ${d.public_url ? `<a href="${d.public_url}" target="_blank" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
+      ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
       </a>` : ''}
       <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteProjectDocument('${d.id}')">✕</button>
@@ -2024,16 +2086,16 @@ function renderEpIndicators(indicators) {
     const pct = ind.overall_target ? Math.round(((ind.overall_actual || 0) / ind.overall_target) * 100) : null;
     const c = !pct ? 'var(--text-muted)' : pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--red)';
     return `<div class="edit-ind-card">
-      <div class="edit-ind-name">${ind.name || '—'}</div>
+      <div class="edit-ind-name">${esc(ind.name || '—')}</div>
       <div class="edit-ind-meta">
-        <span>${ind.result_level || 'output'}</span>
-        <span>${ind.unit_of_measurement || 'Number'}</span>
-        ${ind.data_source ? `<span>${ind.data_source}</span>` : ''}
+        <span>${esc(ind.result_level || 'output')}</span>
+        <span>${esc(ind.unit_of_measurement || 'Number')}</span>
+        ${ind.data_source ? `<span>${esc(ind.data_source)}</span>` : ''}
       </div>
       <div class="form-grid form-grid-3" style="gap:10px;margin-bottom:10px;">
-        <div class="field"><label class="field-label">Baseline</label><input type="number" class="field-input" id="ep-ind-base-${ind.id}" value="${ind.baseline_value ?? ''}" placeholder="—" style="font-size:13px;padding:8px 11px;"></div>
-        <div class="field"><label class="field-label">Target</label><input type="number" class="field-input" id="ep-ind-tgt-${ind.id}" value="${ind.overall_target ?? ''}" placeholder="—" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
-        <div class="field"><label class="field-label" style="color:var(--green);">Actual ✎</label><input type="number" class="field-input" id="ep-ind-actual-${ind.id}" value="${ind.overall_actual ?? ''}" placeholder="Enter actual" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
+        <div class="field"><label class="field-label">Baseline</label><input type="number" class="field-input" id="ep-ind-base-${ind.id}" value="${esc(ind.baseline_value ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;"></div>
+        <div class="field"><label class="field-label">Target</label><input type="number" class="field-input" id="ep-ind-tgt-${ind.id}" value="${esc(ind.overall_target ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
+        <div class="field"><label class="field-label" style="color:var(--green);">Actual ✎</label><input type="number" class="field-input" id="ep-ind-actual-${ind.id}" value="${esc(ind.overall_actual ?? '')}" placeholder="Enter actual" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;"><div id="ep-pct-bar-${ind.id}" style="height:100%;border-radius:3px;width:${Math.min(pct||0,100)}%;background:${c};transition:width 0.3s,background 0.3s;"></div></div>
@@ -2070,7 +2132,7 @@ function renderEpMilestones(milestones) {
       <div class="form-grid" style="gap:10px;">
         <div class="field">
           <label class="field-label" style="color:var(--green);">Achievement Description ✎</label>
-          <input type="text" class="field-input" id="ep-ms-title-${ms.id}" value="${(ms.title||'').replace(/"/g,'&quot;')}" placeholder="Achievement description" style="font-size:13px;padding:8px 11px;">
+          <input type="text" class="field-input" id="ep-ms-title-${ms.id}" value="${esc(ms.title)}" placeholder="Achievement description" style="font-size:13px;padding:8px 11px;">
         </div>
         <div class="form-grid form-grid-2" style="gap:10px;">
           <div class="field">
@@ -2081,7 +2143,7 @@ function renderEpMilestones(milestones) {
           </div>
           <div class="field">
             <label class="field-label">Responsible</label>
-            <input type="text" class="field-input" id="ep-ms-resp-${ms.id}" value="${(ms.responsible||'').replace(/"/g,'&quot;')}" placeholder="Responsible person" style="font-size:13px;padding:8px 11px;">
+            <input type="text" class="field-input" id="ep-ms-resp-${ms.id}" value="${esc(ms.responsible)}" placeholder="Responsible person" style="font-size:13px;padding:8px 11px;">
           </div>
         </div>
       </div>
@@ -2091,7 +2153,7 @@ function renderEpMilestones(milestones) {
 function populateEditActivitySelect(indicators) {
   const sel = document.getElementById('ep-edit-act-select');
   sel.innerHTML = '<option value="">— choose an activity —</option>';
-  indicators.forEach(ind => { sel.innerHTML += `<option value="${ind.id}">${ind.name || 'Unnamed activity'}</option>`; });
+  indicators.forEach(ind => { sel.innerHTML += `<option value="${ind.id}">${esc(ind.name || 'Unnamed activity')}</option>`; });
   document.getElementById('ep-edit-act-body').style.display = 'none';
 }
 
@@ -2139,7 +2201,7 @@ async function loadEpAttachments(activityId) {
     el.innerHTML = items.map(a => `
       <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-        <span style="flex:1;font-size:12px;color:var(--text-primary);">${a.file_name || a.file_path}</span>
+        <span style="flex:1;font-size:12px;color:var(--text-primary);">${esc(a.file_name || a.file_path)}</span>
         <span style="font-size:11px;color:var(--text-muted);">${a.file_size ? (a.file_size/1024).toFixed(0)+'KB' : ''}</span>
         <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpAttachment('${a.id}','${activityId}')">✕</button>
       </div>`).join('');
@@ -2200,7 +2262,7 @@ async function loadEpMediaLinks(activityId) {
     el.innerHTML = items.map(m => `
       <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        <a href="${m.url}" target="_blank" style="flex:1;font-size:12px;color:var(--text-secondary);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.label || m.url}</a>
+        <a href="${safeUrl(m.url)}" target="_blank" rel="noopener" style="flex:1;font-size:12px;color:var(--text-secondary);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(m.label || m.url)}</a>
         <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpMediaLink('${m.id}','${activityId}')">✕</button>
       </div>`).join('');
   } catch { el.innerHTML = '<div style="font-size:12px;color:var(--red);">Failed to load media links.</div>'; }
@@ -2244,10 +2306,10 @@ async function loadEpProjectDocs() {
     const typeLabel = { logframe: 'Logframe', gantt: 'Gantt Chart', other: 'Other' };
     el.innerHTML = docs.map(d => `
       <div class="doc-item">
-        <span class="doc-type-badge doc-type-${d.document_type||'other'}">${typeLabel[d.document_type]||'Other'}</span>
-        <span class="doc-name">${d.file_name||'Document'}</span>
+        <span class="doc-type-badge doc-type-${esc(d.document_type||'other')}">${typeLabel[d.document_type]||'Other'}</span>
+        <span class="doc-name">${esc(d.file_name||'Document')}</span>
         <span class="doc-size">${d.file_size ? (d.file_size/1024).toFixed(0)+'KB' : ''}</span>
-        ${d.public_url ? `<a href="${d.public_url}" target="_blank" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
+        ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
         </a>` : ''}
         <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteEpProjectDoc('${d.id}')">✕</button>
@@ -2448,12 +2510,12 @@ function exportPDF() {
   <table><thead><tr><th>Type</th><th>File Name</th><th>Download</th></tr></thead><tbody>
   ${(p.project_documents||[]).map(d => `<tr>
     <td>${typeLabel[d.document_type]||'Other'}</td>
-    <td>${d.file_name||'—'}</td>
-    <td>${d.public_url ? `<a href="${d.public_url}" style="color:#006432;">Download</a>` : '—'}</td>
+    <td>${esc(d.file_name||'—')}</td>
+    <td>${d.public_url ? `<a href="${safeUrl(d.public_url)}" style="color:#006432;">Download</a>` : '—'}</td>
   </tr>`).join('')}
   </tbody></table>` : '';
 
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>DLCI MEAL Report — ${p.title}</title>
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>DLCI MEAL Report — ${esc(p.title)}</title>
   <style>
     body{font-family:Arial,sans-serif;color:#1a1a1a;padding:40px;max-width:900px;margin:0 auto;}
     .header{display:flex;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #004820;}
@@ -2479,29 +2541,29 @@ function exportPDF() {
   <div class="header">
     <div class="logo-placeholder">DLCI</div>
     <div>
-      <h1>${p.title}</h1>
-      <div style="font-size:12px;color:#666;">${p.code} · ${p.thematic_area||''} · ${p.country} · Generated: ${new Date().toLocaleDateString()}</div>
+      <h1>${esc(p.title)}</h1>
+      <div style="font-size:12px;color:#666;">${esc(p.code)} · ${esc(p.thematic_area||'')} · ${esc(p.country)} · Generated: ${new Date().toLocaleDateString()}</div>
     </div>
   </div>
   <div class="meta">
-    <div class="meta-item"><div class="meta-label">Organisation</div><div class="meta-value">${p.organisation||'—'}</div></div>
-    <div class="meta-item"><div class="meta-label">Donor</div><div class="meta-value">${p.donor||'—'}</div></div>
+    <div class="meta-item"><div class="meta-label">Organisation</div><div class="meta-value">${esc(p.organisation||'—')}</div></div>
+    <div class="meta-item"><div class="meta-label">Donor</div><div class="meta-value">${esc(p.donor||'—')}</div></div>
     <div class="meta-item"><div class="meta-label">Budget (USD)</div><div class="meta-value">${p.budget_usd?'$'+Number(p.budget_usd).toLocaleString():'—'}</div></div>
-    <div class="meta-item"><div class="meta-label">Start Date</div><div class="meta-value">${p.start_date||'—'}</div></div>
-    <div class="meta-item"><div class="meta-label">End Date</div><div class="meta-value">${p.end_date||'—'}</div></div>
+    <div class="meta-item"><div class="meta-label">Start Date</div><div class="meta-value">${esc(p.start_date||'—')}</div></div>
+    <div class="meta-item"><div class="meta-label">End Date</div><div class="meta-value">${esc(p.end_date||'—')}</div></div>
     <div class="meta-item"><div class="meta-label">Beneficiaries</div><div class="meta-value">${p.beneficiaries_total?Number(p.beneficiaries_total).toLocaleString():'—'}</div></div>
   </div>
   <h2>Activities & Performance Indicators</h2>
   <table><thead><tr><th>Activity</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Achievement</th><th>Status</th></tr></thead><tbody>
-  ${(p.indicators||[]).map(i=>{const r=i.achievement_rate?Math.round(i.achievement_rate):null;const s=!r?'No Data':r>=80?'On Track':r>=50?'At Risk':'Off Track';const fc=!r?'#666':r>=80?'#006432':r>=50?'#8A6500':'#AA141E';return`<tr><td><strong>${i.name||'—'}</strong></td><td>${i.baseline_value??'—'}</td><td>${i.overall_target??'—'}</td><td>${i.overall_actual??'—'}</td><td>${r?r+'%':'—'}<div class="ach-bar"><div class="ach-fill" style="width:${Math.min(r||0,100)}%;background:${fc}"></div></div></td><td><span class="${!r?'':r>=80?'on-track':r>=50?'at-risk':'off-track'}">${s}</span></td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;color:#666;">No activities recorded</td></tr>'}
+  ${(p.indicators||[]).map(i=>{const r=i.achievement_rate?Math.round(i.achievement_rate):null;const s=!r?'No Data':r>=80?'On Track':r>=50?'At Risk':'Off Track';const fc=!r?'#666':r>=80?'#006432':r>=50?'#8A6500':'#AA141E';return`<tr><td><strong>${esc(i.name||'—')}</strong></td><td>${esc(i.baseline_value??'—')}</td><td>${esc(i.overall_target??'—')}</td><td>${esc(i.overall_actual??'—')}</td><td>${r?r+'%':'—'}<div class="ach-bar"><div class="ach-fill" style="width:${Math.min(r||0,100)}%;background:${fc}"></div></div></td><td><span class="${!r?'':r>=80?'on-track':r>=50?'at-risk':'off-track'}">${s}</span></td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;color:#666;">No activities recorded</td></tr>'}
   </tbody></table>
   <h2>Achievements</h2>
   <table><thead><tr><th>Achievement</th><th>Due Date</th><th>Status</th><th>Responsible</th></tr></thead><tbody>
-  ${(p.milestones||[]).map(m=>`<tr><td>${m.title||'—'}</td><td>${m.due_date||'—'}</td><td>${m.status||'—'}</td><td>${m.responsible||'—'}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#666;">No achievements recorded</td></tr>'}
+  ${(p.milestones||[]).map(m=>`<tr><td>${esc(m.title||'—')}</td><td>${esc(m.due_date||'—')}</td><td>${esc(m.status||'—')}</td><td>${esc(m.responsible||'—')}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#666;">No achievements recorded</td></tr>'}
   </tbody></table>
   <h2>Risk Register</h2>
   <table><thead><tr><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody>
-  ${(p.risks||[]).map(r=>`<tr><td>${r.title||'—'}</td><td style="text-transform:capitalize;">${r.likelihood||'—'}</td><td style="text-transform:capitalize;">${r.impact||'—'}</td><td>${r.mitigation||'—'}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#666;">No risks recorded</td></tr>'}
+  ${(p.risks||[]).map(r=>`<tr><td>${esc(r.title||'—')}</td><td style="text-transform:capitalize;">${esc(r.likelihood||'—')}</td><td style="text-transform:capitalize;">${esc(r.impact||'—')}</td><td>${esc(r.mitigation||'—')}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#666;">No risks recorded</td></tr>'}
   </tbody></table>
   ${docsSection}
   <div class="footer">
@@ -2519,9 +2581,9 @@ async function loadKoboProjects() {
   sel.innerHTML = '<option value="">Select project</option>';
   try {
     const r = await apiGet('/api/projects');
-    (r.data||[]).forEach(p => { sel.innerHTML += `<option value="${p.id}">${p.code} — ${p.title}</option>`; });
+    (r.data||[]).forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.code)} — ${esc(p.title)}</option>`; });
   } catch {}
-  document.getElementById('webhook-url-display').textContent = API_BASE + '/api/kobo/webhook?secret=meal2025secret';
+  document.getElementById('webhook-url-display').textContent = API_BASE + '/api/kobo/webhook';
 }
 async function listKoboForms() {
   addSyncLog('Fetching DLCI forms from KoboToolbox…','info');
@@ -2549,7 +2611,7 @@ function addSyncLog(msg, type='info') {
   const log = document.getElementById('sync-log');
   const time = new Date().toLocaleTimeString();
   const cls = {ok:'log-ok',warn:'log-warn',err:'log-err',info:''}[type]||'';
-  log.innerHTML += `<div class="log-line"><span class="log-time">${time}</span><span class="${cls}">${msg}</span></div>`;
+  log.innerHTML += `<div class="log-line"><span class="log-time">${time}</span><span class="${cls}">${esc(msg)}</span></div>`;
   log.scrollTop = log.scrollHeight;
 }
 
@@ -2759,13 +2821,13 @@ function renderLogframe() {
                   <option value="activity" ${row.level==='activity'?'selected':''}>Activity</option>
                 </select>
               </td>
-              <td><textarea class="lf-textarea" id="lf-desc-${row.id}" placeholder="Narrative…">${row.description||''}</textarea></td>
-              <td><textarea class="lf-textarea" id="lf-ind-${row.id}" placeholder="Verifiable indicator…">${row.indicator||''}</textarea></td>
-              <td><input class="lf-input" type="number" id="lf-base-${row.id}" value="${row.baseline_value??''}" placeholder="—"></td>
-              <td><input class="lf-input" type="number" id="lf-tgt-${row.id}"  value="${row.overall_target??''}" placeholder="—"></td>
-              <td><input class="lf-input" type="number" id="lf-act-${row.id}"  value="${row.overall_actual??''}" placeholder="—" style="color:${pct!==null?(pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)'):'inherit'}"></td>
-              <td><textarea class="lf-textarea" id="lf-mov-${row.id}" placeholder="Source of verification…">${row.means_of_verification||''}</textarea></td>
-              <td><textarea class="lf-textarea" id="lf-assum-${row.id}" placeholder="Assumptions…">${row.assumptions||''}</textarea></td>
+              <td><textarea class="lf-textarea" id="lf-desc-${row.id}" placeholder="Narrative…">${esc(row.description||'')}</textarea></td>
+              <td><textarea class="lf-textarea" id="lf-ind-${row.id}" placeholder="Verifiable indicator…">${esc(row.indicator||'')}</textarea></td>
+              <td><input class="lf-input" type="number" id="lf-base-${row.id}" value="${esc(row.baseline_value??'')}" placeholder="—"></td>
+              <td><input class="lf-input" type="number" id="lf-tgt-${row.id}"  value="${esc(row.overall_target??'')}" placeholder="—"></td>
+              <td><input class="lf-input" type="number" id="lf-act-${row.id}"  value="${esc(row.overall_actual??'')}" placeholder="—" style="color:${pct!==null?(pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)'):'inherit'}"></td>
+              <td><textarea class="lf-textarea" id="lf-mov-${row.id}" placeholder="Source of verification…">${esc(row.means_of_verification||'')}</textarea></td>
+              <td><textarea class="lf-textarea" id="lf-assum-${row.id}" placeholder="Assumptions…">${esc(row.assumptions||'')}</textarea></td>
               <td><button class="btn btn-danger btn-sm" style="padding:4px 8px;" onclick="deleteLogframeRow('${row.id}')">✕</button></td>
             </tr>`;
           }).join('')}
@@ -2825,18 +2887,18 @@ function renderPMP(indicators) {
   }
   el.innerHTML = indicators.map(ind => `
     <div class="pmp-card">
-      <div class="pmp-card-name">${ind.name || '—'}
-        <span style="font-size:10px;font-weight:600;color:var(--text-muted);margin-left:8px;text-transform:capitalize;">${ind.result_level || 'output'} · ${ind.unit_of_measurement || 'Number'}</span>
+      <div class="pmp-card-name">${esc(ind.name || '—')}
+        <span style="font-size:10px;font-weight:600;color:var(--text-muted);margin-left:8px;text-transform:capitalize;">${esc(ind.result_level || 'output')} · ${esc(ind.unit_of_measurement || 'Number')}</span>
       </div>
       <div class="pmp-field-row">
         <div class="field"><label class="field-label">Responsible Person</label>
-          <input type="text" class="field-input" id="pmp-resp-${ind.id}" value="${(ind.collection_responsible||'').replace(/"/g,'&quot;')}" placeholder="Who collects this data?" style="font-size:12px;padding:7px 10px;" onblur="savePMPField('${ind.id}')">
+          <input type="text" class="field-input" id="pmp-resp-${ind.id}" value="${esc(ind.collection_responsible)}" placeholder="Who collects this data?" style="font-size:12px;padding:7px 10px;" onblur="savePMPField('${ind.id}')">
         </div>
         <div class="field"><label class="field-label">Analysis Method</label>
-          <input type="text" class="field-input" id="pmp-analysis-${ind.id}" value="${(ind.analysis_method||'').replace(/"/g,'&quot;')}" placeholder="e.g. Frequency tables, disaggregation by sex" style="font-size:12px;padding:7px 10px;" onblur="savePMPField('${ind.id}')">
+          <input type="text" class="field-input" id="pmp-analysis-${ind.id}" value="${esc(ind.analysis_method)}" placeholder="e.g. Frequency tables, disaggregation by sex" style="font-size:12px;padding:7px 10px;" onblur="savePMPField('${ind.id}')">
         </div>
         <div class="field"><label class="field-label">Data Source</label>
-          <input type="text" class="field-input" id="pmp-src-${ind.id}" value="${(ind.data_source||'').replace(/"/g,'&quot;')}" placeholder="KoboToolbox, registers, surveys…" style="font-size:12px;padding:7px 10px;" onblur="savePMPField('${ind.id}')">
+          <input type="text" class="field-input" id="pmp-src-${ind.id}" value="${esc(ind.data_source)}" placeholder="KoboToolbox, registers, surveys…" style="font-size:12px;padding:7px 10px;" onblur="savePMPField('${ind.id}')">
         </div>
         <div class="field"><label class="field-label">Review Frequency</label>
           <select class="field-select" id="pmp-review-${ind.id}" style="font-size:12px;padding:7px 10px;" onchange="savePMPField('${ind.id}')">
@@ -2849,10 +2911,10 @@ function renderPMP(indicators) {
         </div>
       </div>
       <div style="margin-top:10px;display:flex;gap:16px;font-size:11.5px;color:var(--text-muted);">
-        <span>Baseline: <strong style="color:var(--text-primary)">${ind.baseline_value??'—'}</strong></span>
-        <span>Target: <strong style="color:var(--text-primary)">${ind.overall_target??'—'}</strong></span>
-        <span>Actual: <strong style="color:var(--green)">${ind.overall_actual??'—'}</strong></span>
-        <span>Collection freq: <strong style="color:var(--text-primary)">${ind.collection_frequency||'—'}</strong></span>
+        <span>Baseline: <strong style="color:var(--text-primary)">${esc(ind.baseline_value??'—')}</strong></span>
+        <span>Target: <strong style="color:var(--text-primary)">${esc(ind.overall_target??'—')}</strong></span>
+        <span>Actual: <strong style="color:var(--green)">${esc(ind.overall_actual??'—')}</strong></span>
+        <span>Collection freq: <strong style="color:var(--text-primary)">${esc(ind.collection_frequency||'—')}</strong></span>
       </div>
     </div>`).join('');
 }
@@ -2893,8 +2955,8 @@ async function loadProjectListIntoSelects() {
     ['learning-proj-filter','dissem-proj-filter','le-project','dis-project','ev-project'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = id.includes('filter') ?
-        '<option value="">All Projects</option>' + learningProjectList.map(p => `<option value="${p.id}">${p.code} — ${p.title}</option>`).join('') :
-        '<option value="">Select project…</option>' + learningProjectList.map(p => `<option value="${p.id}">${p.code} — ${p.title}</option>`).join('');
+        '<option value="">All Projects</option>' + learningProjectList.map(p => `<option value="${p.id}">${esc(p.code)} — ${esc(p.title)}</option>`).join('') :
+        '<option value="">Select project…</option>' + learningProjectList.map(p => `<option value="${p.id}">${esc(p.code)} — ${esc(p.title)}</option>`).join('');
     });
   } catch(e) { /* silent */ }
 }
@@ -2922,16 +2984,16 @@ async function loadLearningEntries() {
     const typeLabels = { lesson_learned:'Lesson Learned', best_practice:'Best Practice', adaptation:'Adaptation', reflection:'Reflection', recommendation:'Recommendation' };
     const typeBadgeColor = { lesson_learned:'badge-orange', best_practice:'badge-green', adaptation:'badge-blue', reflection:'badge-purple', recommendation:'badge-yellow' };
     el.innerHTML = items.map(e => `
-      <div class="le-card type-${e.entry_type||'lesson_learned'}">
+      <div class="le-card type-${esc(e.entry_type||'lesson_learned')}">
         <div class="le-card-footer" style="margin-bottom:10px;">
-          <span class="badge ${typeBadgeColor[e.entry_type]||'badge-orange'}">${typeLabels[e.entry_type]||e.entry_type}</span>
-          ${e.period ? `<span style="font-size:11px;color:var(--text-muted);">${e.period}</span>` : ''}
-          ${e.thematic_area ? `<span style="font-size:11px;color:var(--text-muted);">· ${e.thematic_area}</span>` : ''}
-          ${e.projects ? `<span style="font-size:11px;color:var(--text-muted);margin-left:auto;">${e.projects.code}</span>` : ''}
+          <span class="badge ${typeBadgeColor[e.entry_type]||'badge-orange'}">${esc(typeLabels[e.entry_type]||e.entry_type)}</span>
+          ${e.period ? `<span style="font-size:11px;color:var(--text-muted);">${esc(e.period)}</span>` : ''}
+          ${e.thematic_area ? `<span style="font-size:11px;color:var(--text-muted);">· ${esc(e.thematic_area)}</span>` : ''}
+          ${e.projects ? `<span style="font-size:11px;color:var(--text-muted);margin-left:auto;">${esc(e.projects.code)}</span>` : ''}
         </div>
-        <div class="le-card-title">${e.title||'—'}</div>
-        <div class="le-card-body">${e.narrative||''}</div>
-        ${e.recommendation ? `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:12.5px;color:var(--text-secondary);margin-top:8px;"><strong style="color:var(--amber);font-family:var(--font-head);font-size:12px;">Recommendation</strong><br>${e.recommendation}</div>` : ''}
+        <div class="le-card-title">${esc(e.title||'—')}</div>
+        <div class="le-card-body">${esc(e.narrative||'')}</div>
+        ${e.recommendation ? `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:12.5px;color:var(--text-secondary);margin-top:8px;"><strong style="color:var(--amber);font-family:var(--font-head);font-size:12px;">Recommendation</strong><br>${esc(e.recommendation)}</div>` : ''}
         <div style="margin-top:12px;display:flex;justify-content:flex-end;">
           <button class="btn btn-danger btn-sm" onclick="deleteLearningEntry('${e.id}')">Delete</button>
         </div>
@@ -2999,18 +3061,18 @@ async function loadDisseminationPlans() {
     el.innerHTML = items.map(d => `
       <div class="dis-row">
         <div>
-          <div class="dis-row-title">${d.title||'—'}</div>
+          <div class="dis-row-title">${esc(d.title||'—')}</div>
           <div class="dis-row-meta">
-            <span>${typeLabel[d.product_type]||d.product_type||'—'}</span>
-            ${d.audience ? `<span>Audience: ${d.audience}</span>` : ''}
-            ${d.responsible ? `<span>Responsible: ${d.responsible}</span>` : ''}
-            ${d.due_date ? `<span>Due: ${d.due_date}</span>` : ''}
+            <span>${esc(typeLabel[d.product_type]||d.product_type||'—')}</span>
+            ${d.audience ? `<span>Audience: ${esc(d.audience)}</span>` : ''}
+            ${d.responsible ? `<span>Responsible: ${esc(d.responsible)}</span>` : ''}
+            ${d.due_date ? `<span>Due: ${esc(d.due_date)}</span>` : ''}
             ${d.budget_usd ? `<span>Budget: $${Number(d.budget_usd).toLocaleString()}</span>` : ''}
-            ${d.projects ? `<span style="color:var(--text-secondary);">${d.projects.code}</span>` : ''}
+            ${d.projects ? `<span style="color:var(--text-secondary);">${esc(d.projects.code)}</span>` : ''}
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-          <span class="badge ${statusBadge[d.status]||'badge-blue'}">${d.status||'planned'}</span>
+          <span class="badge ${statusBadge[d.status]||'badge-blue'}">${esc(d.status||'planned')}</span>
           <button class="btn btn-danger btn-sm" onclick="deleteDissemPlan('${d.id}')">Delete</button>
         </div>
       </div>`).join('');
@@ -3080,18 +3142,18 @@ async function loadEvaluations() {
     const conductorLabel = { internal:'Internal Team', external:'External / Independent', joint:'Joint' };
     el.innerHTML = items.map(ev => `
       <div class="eval-row">
-        <div class="eval-row-type">${typeLabel[ev.eval_type]||ev.eval_type||'—'}
-          ${ev.projects ? `<span style="font-size:10px;color:var(--text-muted);margin-left:8px;font-weight:400;">${ev.projects.code}</span>` : ''}
+        <div class="eval-row-type">${esc(typeLabel[ev.eval_type]||ev.eval_type||'—')}
+          ${ev.projects ? `<span style="font-size:10px;color:var(--text-muted);margin-left:8px;font-weight:400;">${esc(ev.projects.code)}</span>` : ''}
         </div>
-        <div class="eval-row-body">${ev.purpose||'—'}</div>
+        <div class="eval-row-body">${esc(ev.purpose||'—')}</div>
         <div class="eval-row-meta">
-          ${ev.methodology ? `<span>Method: ${methodLabel[ev.methodology]||ev.methodology}</span>` : ''}
-          ${ev.conductor   ? `<span>Conducted by: ${conductorLabel[ev.conductor]||ev.conductor}</span>` : ''}
-          ${ev.timing      ? `<span>Timing: ${ev.timing}</span>` : ''}
-          ${ev.planned_date? `<span>Date: ${ev.planned_date}</span>` : ''}
+          ${ev.methodology ? `<span>Method: ${esc(methodLabel[ev.methodology]||ev.methodology)}</span>` : ''}
+          ${ev.conductor   ? `<span>Conducted by: ${esc(conductorLabel[ev.conductor]||ev.conductor)}</span>` : ''}
+          ${ev.timing      ? `<span>Timing: ${esc(ev.timing)}</span>` : ''}
+          ${ev.planned_date? `<span>Date: ${esc(ev.planned_date)}</span>` : ''}
           ${ev.budget_usd  ? `<span>Budget: $${Number(ev.budget_usd).toLocaleString()}</span>` : ''}
-          ${ev.sample_size ? `<span>Sample: ${ev.sample_size}</span>` : ''}
-          ${ev.ethics_approval && ev.ethics_approval!=='not_required' ? `<span style="color:var(--amber);">Ethics: ${ev.ethics_approval}</span>` : ''}
+          ${ev.sample_size ? `<span>Sample: ${esc(ev.sample_size)}</span>` : ''}
+          ${ev.ethics_approval && ev.ethics_approval!=='not_required' ? `<span style="color:var(--amber);">Ethics: ${esc(ev.ethics_approval)}</span>` : ''}
         </div>
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
           <button class="btn btn-danger btn-sm" onclick="deleteEvaluation('${ev.id}')">Delete</button>
