@@ -45,7 +45,7 @@ The live system runs on Railway with `npm start`. Set the same variables there, 
 
 In Supabase, under **Authentication**:
 
-- Add the live address ending in `/login.html` and `/index.html` to the allowed redirect URLs. Password reset and Google sign-in need them.
+- Add the live address ending in `/login.html` to the allowed redirect URLs. Password reset needs it.
 - Turn off new sign-ups, so that access really is by invitation.
 - Set up custom SMTP, or staff will not receive password reset emails.
 
