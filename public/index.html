@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; connect-src *;">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DLCI MEAL System — Dashboard</title>
+<title>DLCI MEAL System: Dashboard</title>
 <script>
 // Password reset links that open the app are handed to the login page, which has the new-password form
 if (/type=recovery|error_code=/.test(location.hash)) location.replace('login.html' + location.hash);
@@ -126,6 +126,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 .proj-title-cell:hover { color: var(--orange-dark); }
 .proj-table td:has(> .mini-bar-wrap) { white-space: nowrap; }
 .mini-bar-wrap { width: 70px; height: 5px; background: var(--border); border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 7px; }
+[id$="-icon"]:empty, [id*="-upload-icon-"]:empty { display: none; }
 .mini-bar-fill { display: block; height: 100%; border-radius: 3px; }
 
 .detail-meta { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
@@ -454,7 +455,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <div class="page-header">
         <div>
           <div class="page-title">DLCI Programme Dashboard</div>
-          <div class="page-subtitle">Live monitoring snapshot — Drylands Learning and Capacity Building Initiative</div>
+          <div class="page-subtitle">A live view of DLCI projects, achievements and risks</div>
         </div>
         <button class="btn btn-primary" onclick="showView('entry');goToStep(0)">+ Register Project</button>
       </div>
@@ -467,7 +468,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <div class="card">
         <div class="card-header">
           <div><div class="card-title">DLCI Project Portfolio</div><div class="card-subtitle">Click any project to view full details, export reports, or manage entries</div></div>
-          <div style="margin-left:auto;"><button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↻ Refresh</button></div>
+          <div style="margin-left:auto;"><button class="btn btn-ghost btn-sm" onclick="loadDashboard()">Refresh</button></div>
         </div>
         <table class="proj-table">
           <thead><tr><th>Project</th><th>Thematic</th><th>Country</th><th>Status</th><th>Achievement</th><th>Milestones</th><th>Risks</th></tr></thead>
@@ -510,7 +511,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <button class="btn btn-primary" onclick="openEditPanel()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Project
           </button>
-          <button class="btn btn-ghost" onclick="showView('projects')">← Back</button>
+          <button class="btn btn-ghost" onclick="showView('projects')">Back</button>
         </div>
       </div>
       <div class="detail-meta" id="detail-meta"></div>
@@ -549,9 +550,9 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
         <div class="step-div"></div>
         <div class="step" id="st-3" onclick="goToStep(3)"><div class="step-num" id="sn-3">4</div><div class="step-label">Risks</div></div>
         <div class="step-div"></div>
-        <div class="step" id="st-4" onclick="goToStep(4)"><div class="step-num" id="sn-4">5</div><div class="step-label">Project Documents</div></div>
+        <div class="step" id="st-4" onclick="goToStep(4)"><div class="step-num" id="sn-4">5</div><div class="step-label">Documents</div></div>
         <div class="step-div"></div>
-        <div class="step" id="st-5" onclick="goToStep(5)"><div class="step-num" id="sn-5">6</div><div class="step-label">Review & Submit</div></div>
+        <div class="step" id="st-5" onclick="goToStep(5)"><div class="step-num" id="sn-5">6</div><div class="step-label">Review</div></div>
       </div>
 
       <!-- Step 0: Project Profile -->
@@ -561,7 +562,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <div class="form-grid form-grid-2">
             <div class="field"><label class="field-label">Project Title <span class="req">*</span></label><input type="text" class="field-input" id="proj-title" placeholder="Full project name as per funding agreement"></div>
             <div class="field"><label class="field-label">Project Short Name / Acronym <span class="req">*</span></label><input type="text" class="field-input" id="proj-shortname" placeholder="e.g. VOICE, THRIVE, SHEGROW" oninput="suggestProjectCode()"></div>
-            <div class="field span-2"><label class="field-label">Project Code / ID <span class="req">*</span> <span id="code-suggest-note" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:10px;"></span></label><input type="text" class="field-input" id="proj-code" placeholder="Auto-generated — pick a thematic area and enter a short name"></div>
+            <div class="field span-2"><label class="field-label">Project Code / ID <span class="req">*</span> <span id="code-suggest-note" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:10px;"></span></label><input type="text" class="field-input" id="proj-code" placeholder="Created for you. Pick a thematic area and enter a short name"></div>
             <div class="field"><label class="field-label">Implementing Organisation <span class="req">*</span></label><input type="text" class="field-input" id="proj-org" placeholder="Lead implementing partner" value="DLCI"></div>
             <div class="field"><label class="field-label">Donor / Funder</label><input type="text" class="field-input" id="proj-donor" placeholder="Primary funding source"></div>
             <div class="field"><label class="field-label">Thematic Area <span class="req">*</span></label>
@@ -619,7 +620,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <div class="section-page" id="pg-2">
         <div class="card">
           <div class="card-header">
-            <div><div class="card-title">Achievements Summary</div><div class="card-subtitle">All achievements entered under each activity — review and confirm before proceeding</div></div>
+            <div><div class="card-title">Achievements Summary</div><div class="card-subtitle">All achievements entered under each activity. Review and confirm before proceeding</div></div>
           </div>
           <div id="achievements-summary-list"></div>
         </div>
@@ -654,7 +655,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <!-- Logframe slot -->
           <div class="doc-slot">
             <div class="doc-slot-header">
-              <span class="doc-slot-label logframe">📄 Logframe</span>
+              <span class="doc-slot-label logframe">Logframe</span>
               <span class="doc-slot-status" id="slot-status-logframe">No file attached</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -664,7 +665,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
               </label>
               <input type="file" class="verify-file-input" id="doc-file-logframe" accept=".pdf,.doc,.docx,.xlsx,.xls" onchange="onDocFileChosen('logframe')">
               <button class="btn btn-green btn-sm" id="doc-upload-btn-logframe" style="display:none;" onclick="uploadProjectDoc('logframe')">
-                <span id="doc-upload-icon-logframe">↑</span> Upload
+                <span id="doc-upload-icon-logframe"></span> Upload
               </button>
             </div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Accepted: PDF, Word, Excel</div>
@@ -673,7 +674,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <!-- Gantt Chart slot -->
           <div class="doc-slot">
             <div class="doc-slot-header">
-              <span class="doc-slot-label gantt">📊 Gantt Chart</span>
+              <span class="doc-slot-label gantt">Gantt Chart</span>
               <span class="doc-slot-status" id="slot-status-gantt">No file attached</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -683,7 +684,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
               </label>
               <input type="file" class="verify-file-input" id="doc-file-gantt" accept=".pdf,.doc,.docx,.xlsx,.xls,.jpg,.jpeg,.png" onchange="onDocFileChosen('gantt')">
               <button class="btn btn-green btn-sm" id="doc-upload-btn-gantt" style="display:none;" onclick="uploadProjectDoc('gantt')">
-                <span id="doc-upload-icon-gantt">↑</span> Upload
+                <span id="doc-upload-icon-gantt"></span> Upload
               </button>
             </div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Accepted: PDF, Word, Excel, JPG, PNG</div>
@@ -692,7 +693,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <!-- Other Documents slot -->
           <div class="doc-slot">
             <div class="doc-slot-header">
-              <span class="doc-slot-label other">📎 Other Documents</span>
+              <span class="doc-slot-label other">Other Documents</span>
               <span class="doc-slot-status" id="slot-status-other">No file attached</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -702,14 +703,14 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
               </label>
               <input type="file" class="verify-file-input" id="doc-file-other" accept=".pdf,.doc,.docx,.xlsx,.xls,.jpg,.jpeg,.png" onchange="onDocFileChosen('other')">
               <button class="btn btn-green btn-sm" id="doc-upload-btn-other" style="display:none;" onclick="uploadProjectDoc('other')">
-                <span id="doc-upload-icon-other">↑</span> Upload
+                <span id="doc-upload-icon-other"></span> Upload
               </button>
             </div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Accepted: PDF, Word, Excel, JPG, PNG</div>
           </div>
 
           <div style="background:var(--forest-dim);border:1px solid var(--forest-glow);border-radius:var(--radius);padding:12px 16px;margin-top:8px;font-size:12.5px;color:var(--forest);">
-            <strong>Note:</strong> Documents are optional at this stage. You can upload or replace them anytime from the Project Detail page via Edit Project → Documents.
+            <strong>Note:</strong> Documents are optional at this stage. You can upload or replace them anytime from the Project Detail page via Edit Project, then Documents.
           </div>
         </div>
       </div>
@@ -737,12 +738,12 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       </div>
 
       <div class="form-footer">
-        <div class="footer-info" id="footer-info">Step 1 of 6 — Project Profile</div>
+        <div class="footer-info" id="footer-info">Step 1 of 6: Project Profile</div>
         <div class="footer-actions">
-          <button class="btn btn-ghost" id="btn-back" style="display:none;" onclick="goToStep(currentStep-1)">← Back</button>
+          <button class="btn btn-ghost" id="btn-back" style="display:none;" onclick="goToStep(currentStep-1)">Back</button>
           <button class="btn btn-ghost" onclick="saveDraft()">Save Draft</button>
-          <button class="btn btn-primary" id="btn-next" onclick="goToStep(currentStep+1)">Continue →</button>
-          <button class="btn btn-primary" id="btn-submit" style="display:none;" onclick="submitProject()"><span id="submit-icon">✓</span> <span id="submit-label">Submit to DLCI Database</span></button>
+          <button class="btn btn-primary" id="btn-next" onclick="goToStep(currentStep+1)">Continue</button>
+          <button class="btn btn-primary" id="btn-submit" style="display:none;" onclick="submitProject()"><span id="submit-icon"></span> <span id="submit-label">Submit to DLCI Database</span></button>
         </div>
       </div>
     </div>
@@ -758,7 +759,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
         <div class="kobo-form-row">
           <div class="field"><label class="field-label">KoboToolbox Form Asset UID</label><input type="text" class="field-input" id="kobo-uid" placeholder="e.g. aXmK3bVqR2nP7dTw"></div>
           <div class="field"><label class="field-label">Link to DLCI Project</label><select class="field-select" id="kobo-project"><option value="">Select project</option></select></div>
-          <button class="btn btn-primary" onclick="triggerKoboSync()"><span id="kobo-sync-icon">↻</span> Sync Now</button>
+          <button class="btn btn-primary" onclick="triggerKoboSync()"><span id="kobo-sync-icon"></span> Sync Now</button>
         </div>
         <div id="sync-log" class="sync-log">
           <div class="log-line"><span class="log-time">System</span><span style="color:var(--text-muted);">KoboToolbox sync panel ready. Enter form UID and click Sync Now.</span></div>
@@ -835,7 +836,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <div class="edit-panel-title">Edit Project</div>
       <div class="edit-panel-sub" id="ep-project-name">—</div>
     </div>
-    <button class="edit-panel-close" onclick="closeEditPanel()">✕</button>
+    <button class="edit-panel-close" onclick="closeEditPanel()" aria-label="Close">✕</button>
   </div>
   <!-- ✏️ CHANGE 4: Added Documents tab (tab 6) to edit panel -->
   <div class="edit-panel-tabs">
@@ -866,7 +867,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6;">Select an activity to edit its details, attach files, or add media links.</p>
       <div class="field" style="margin-bottom:18px;">
         <label class="field-label">Select Activity</label>
-        <select class="field-select" id="ep-edit-act-select" onchange="loadActivityForEdit()"><option value="">— choose an activity —</option></select>
+        <select class="field-select" id="ep-edit-act-select" onchange="loadActivityForEdit()"><option value="">Choose an activity</option></select>
       </div>
       <div id="ep-edit-act-body" style="display:none;">
         <div class="new-act-card">
@@ -900,7 +901,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
               <span id="ep-ea-file-label">Choose file to attach</span>
             </label>
             <input type="file" id="ep-ea-file-input" class="verify-file-input" accept=".pdf,.doc,.docx,.xlsx,.xls,.jpg,.jpeg,.png" onchange="onEpFileChosen()">
-            <button class="btn btn-yellow btn-sm" onclick="uploadEpAttachment()" id="ep-ea-upload-btn" style="display:none;"><span id="ep-ea-upload-icon">↑</span> Upload</button>
+            <button class="btn btn-yellow btn-sm" onclick="uploadEpAttachment()" id="ep-ea-upload-btn" style="display:none;"><span id="ep-ea-upload-icon"></span> Upload</button>
           </div>
           <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">Accepted: PDF, Word, Excel, JPG, PNG</div>
         </div>
@@ -908,7 +909,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <div class="new-act-label" style="color:var(--text-secondary);">Media Links</div>
           <div id="ep-ea-media-list" style="margin-bottom:10px;"></div>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input type="url" class="field-input" id="ep-ea-media-url" placeholder="https:// — Google Drive, YouTube, Dropbox…" style="flex:1;font-size:13px;">
+            <input type="url" class="field-input" id="ep-ea-media-url" placeholder="https:// link to Google Drive, YouTube or Dropbox" style="flex:1;font-size:13px;">
             <input type="text" class="field-input" id="ep-ea-media-label" placeholder="Label (optional)" style="width:130px;font-size:13px;">
             <button class="btn btn-green btn-sm" onclick="addEpMediaLink()">+ Add</button>
           </div>
@@ -922,7 +923,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <div class="new-act-card">
         <div class="new-act-label">New Activity</div>
         <div class="form-grid" style="gap:14px;">
-          <div class="field"><label class="field-label">Activity Name <span class="req">*</span></label><input type="text" class="field-input" id="ep-act-name" placeholder="e.g. Community training on land rights — Isiolo"></div>
+          <div class="field"><label class="field-label">Activity Name <span class="req">*</span></label><input type="text" class="field-input" id="ep-act-name" placeholder="e.g. Community training on land rights in Isiolo"></div>
           <div class="form-grid form-grid-2" style="gap:12px;">
             <div class="field"><label class="field-label">Result Level</label><select class="field-select" id="ep-act-level"><option value="output" selected>Output</option><option value="outcome">Outcome</option></select></div>
             <div class="field"><label class="field-label">Unit of Measurement</label><input type="text" class="field-input" id="ep-act-unit" placeholder="Number, %, HH"></div>
@@ -944,7 +945,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 
     <!-- Tab 4: Logframe -->
     <div class="ep-section" id="ep-tab-4">
-      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6;">Build the logical framework matrix — results hierarchy with indicators, baselines, targets, means of verification, and assumptions.</p>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6;">Build the logical framework matrix: the results hierarchy with indicators, baselines, targets, means of verification, and assumptions.</p>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <span style="font-size:11px;color:var(--text-muted);">Each row saves independently.</span>
         <button class="btn btn-primary btn-sm" onclick="addLogframeRow()">+ Add Row</button>
@@ -954,7 +955,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 
     <!-- Tab 5: PMP -->
     <div class="ep-section" id="ep-tab-5">
-      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6;">Performance Monitoring Plan — the monitoring protocol sitting above each activity: who collects data, how often, and how it's analysed.</p>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6;">Performance Monitoring Plan: the monitoring protocol sitting above each activity: who collects data, how often, and how it's analysed.</p>
       <div id="ep-pmp-list"><div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">Loading PMP…</div></div>
     </div>
 
@@ -985,7 +986,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           </div>
         </div>
         <button class="btn btn-primary btn-sm" id="ep-doc-upload-btn" onclick="uploadEpProjectDoc()" style="display:none;">
-          <span id="ep-doc-upload-icon">↑</span> Upload Document
+          <span id="ep-doc-upload-icon"></span> Upload Document
         </button>
       </div>
     </div>
@@ -994,7 +995,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
   <div class="edit-panel-footer">
     <button class="btn btn-ghost" onclick="closeEditPanel()">Cancel</button>
     <button class="btn btn-primary" id="ep-save-btn" onclick="saveEditPanel()">
-      <span id="ep-save-icon">✓</span> <span id="ep-save-label">Save Changes</span>
+      <span id="ep-save-icon"></span> <span id="ep-save-label">Save Changes</span>
     </button>
   </div>
 </div>
@@ -1023,7 +1024,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeLearningModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveLearningEntry()"><span id="le-save-icon">✓</span> Save Entry</button>
+      <button class="btn btn-primary" onclick="saveLearningEntry()"><span id="le-save-icon"></span> Save Entry</button>
     </div>
   </div>
 </div>
@@ -1064,7 +1065,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeDissemModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveDisseminationPlan()"><span id="dis-save-icon">✓</span> Save Plan</button>
+      <button class="btn btn-primary" onclick="saveDisseminationPlan()"><span id="dis-save-icon"></span> Save Plan</button>
     </div>
   </div>
 </div>
@@ -1109,7 +1110,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <div class="field"><label class="field-label">Ethics Approval Required?</label>
         <select class="field-select" id="ev-ethics">
           <option value="not_required">Not Required</option>
-          <option value="required">Required — to be obtained</option>
+          <option value="required">Required, to be obtained</option>
           <option value="obtained">Already Obtained</option>
         </select>
       </div>
@@ -1117,7 +1118,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeEvalModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveEvaluation()"><span id="ev-save-icon">✓</span> Save Evaluation</button>
+      <button class="btn btn-primary" onclick="saveEvaluation()"><span id="ev-save-icon"></span> Save Evaluation</button>
     </div>
   </div>
 </div>
@@ -1184,6 +1185,12 @@ function safeUrl(v) {
   return !u || /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : esc('https://' + u);
 }
 
+// Turns stored values such as in_progress into "In progress"
+function label(v) {
+  const s = String(v ?? '').replace(/_/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
 
@@ -1193,7 +1200,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
   const user = session.user;
   const initials = (user.email || 'DL').substring(0, 2).toUpperCase();
   document.getElementById('user-avatar').textContent = initials;
-  document.getElementById('user-avatar').title = `Signed in as ${user.email} — click to sign out`;
+  document.getElementById('user-avatar').title = `Signed in as ${user.email}. Click to sign out`;
   startInactivityTracking(); // begin 20-min inactivity countdown
 })();
 
@@ -1357,7 +1364,7 @@ function goToStep(n) {
     else num.textContent = i + 1;
   }
   currentStep = n;
-  document.getElementById('footer-info').textContent = `Step ${n+1} of ${totalSteps} — ${stepLabels[n]}`;
+  document.getElementById('footer-info').textContent = `Step ${n+1} of ${totalSteps}: ${stepLabels[n]}`;
   document.getElementById('btn-back').style.display   = n > 0 ? 'inline-flex' : 'none';
   document.getElementById('btn-next').style.display   = n < totalSteps - 1 ? 'inline-flex' : 'none';
   document.getElementById('btn-submit').style.display = n === totalSteps - 1 ? 'inline-flex' : 'none';
@@ -1415,13 +1422,13 @@ function updateBudgetBar() {
   document.getElementById('bsum-total').textContent = '$' + projBudget.toLocaleString();
   fill.style.width = pct + '%';
   if (totalAllocated >= projBudget) {
-    fill.style.background = 'var(--red)'; status.textContent = '⚠ Over budget — allocated exceeds total'; status.style.color = 'var(--red)';
+    fill.style.background = 'var(--red)'; status.textContent = 'Over budget: more allocated than the total'; status.style.color = 'var(--red)';
     remEl.textContent = '-$' + Math.abs(remaining).toLocaleString(); remEl.style.color = 'var(--red)';
   } else if (totalAllocated / projBudget >= 0.85) {
-    fill.style.background = 'var(--orange-dark)'; status.textContent = '⚡ Approaching budget limit (85%+)'; status.style.color = 'var(--orange-dark)';
+    fill.style.background = 'var(--orange-dark)'; status.textContent = 'Close to the budget limit (over 85%)'; status.style.color = 'var(--orange-dark)';
     remEl.textContent = '$' + remaining.toLocaleString() + ' remaining'; remEl.style.color = 'var(--orange-dark)';
   } else {
-    fill.style.background = 'var(--green)'; status.textContent = 'Budget on track — ' + Math.round(pct) + '% allocated'; status.style.color = 'var(--green)';
+    fill.style.background = 'var(--green)'; status.textContent = 'Budget on track: ' + Math.round(pct) + '% allocated'; status.style.color = 'var(--green)';
     remEl.textContent = '$' + remaining.toLocaleString() + ' remaining'; remEl.style.color = 'var(--green)';
   }
 }
@@ -1439,7 +1446,7 @@ function calcActVariance(id) {
   const variance = budget - spend;
   const c = !util ? 'var(--text-muted)' : util >= 100 ? 'var(--red)' : util >= 85 ? 'var(--orange-dark)' : 'var(--green)';
   utilEl.textContent = util !== null ? util + '% utilised' : '—'; utilEl.style.color = c;
-  varEl.textContent  = variance >= 0 ? '$' + variance.toLocaleString() + ' remaining' : '⚠ $' + Math.abs(variance).toLocaleString() + ' over';
+  varEl.textContent  = variance >= 0 ? '$' + variance.toLocaleString() + ' remaining' : '$' + Math.abs(variance).toLocaleString() + ' over';
   varEl.style.color  = variance >= 0 ? 'var(--green)' : 'var(--red)';
   updateBudgetBar();
 }
@@ -1459,7 +1466,7 @@ function renderActivities() {
       </div>
       <div class="form-grid form-grid-2" style="margin-bottom:14px;">
         <div class="field span-2"><label class="field-label">Activity Name <span class="req">*</span></label>
-          <input type="text" class="field-input" id="act-name-${act.id}" placeholder="e.g. Community training on sustainable land management — Turkana North" value="${esc(act._name)}">
+          <input type="text" class="field-input" id="act-name-${act.id}" placeholder="e.g. Community training on sustainable land management in Turkana North" value="${esc(act._name)}">
         </div>
         <div class="field"><label class="field-label">Result Level</label>
           <select class="field-select" id="act-level-${act.id}">
@@ -1533,7 +1540,7 @@ function renderActivities() {
               </select>
               <input type="text" class="ms-input" id="ach-resp-${ach.id}" placeholder="Responsible" value="${esc(ach._resp)}">
             </div>
-            <button class="btn btn-danger btn-sm" style="padding:6px 10px;flex-shrink:0;" onclick="removeAchievementFromActivity(${act.id},${ach.id})">✕</button>
+            <button class="btn btn-danger btn-sm" style="padding:6px 10px;flex-shrink:0;" onclick="removeAchievementFromActivity(${act.id},${ach.id})" aria-label="Delete">✕</button>
           </div>`).join('') : '<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">No achievements yet for this activity.</div>'}
       </div>
       <div class="verify-section">
@@ -1552,7 +1559,7 @@ function renderActivities() {
         </div>
         <div class="verify-row">
           <span style="font-size:12px;color:var(--text-muted);width:100px;flex-shrink:0;font-family:var(--font-head);">Media Link</span>
-          <input type="url" class="verify-input" id="act-media-${act.id}" placeholder="https:// — Google Drive, YouTube, Dropbox link" value="${esc(act._media)}">
+          <input type="url" class="verify-input" id="act-media-${act.id}" placeholder="https:// link to Google Drive, YouTube or Dropbox" value="${esc(act._media)}">
         </div>
       </div>
     </div>`).join('');
@@ -1625,7 +1632,7 @@ function renderRisks() {
       <select class="risk-select" id="risk-lkh-${r.id}"><option value="low"${sel(r._lkh,'low')}>Low</option><option value="medium"${sel(r._lkh||'medium','medium')}>Medium</option><option value="high"${sel(r._lkh,'high')}>High</option><option value="critical"${sel(r._lkh,'critical')}>Critical</option></select>
       <select class="risk-select" id="risk-imp-${r.id}"><option value="low"${sel(r._imp,'low')}>Low</option><option value="medium"${sel(r._imp||'medium','medium')}>Medium</option><option value="high"${sel(r._imp,'high')}>High</option><option value="critical"${sel(r._imp,'critical')}>Critical</option></select>
       <input class="risk-input" id="risk-mit-${r.id}" type="text" placeholder="Mitigation strategy…" value="${esc(r._mit)}">
-      <button class="btn btn-danger" style="padding:5px 8px;font-size:13px;" onclick="removeRisk(${r.id})">✕</button>
+      <button class="btn btn-danger" style="padding:5px 8px;font-size:13px;" onclick="removeRisk(${r.id})" aria-label="Delete">✕</button>
     </div>`).join('');
 }
 
@@ -1659,9 +1666,9 @@ async function uploadProjectDoc(docType, projectId = null) {
     if (!pid) {
       // During registration — store file in pendingProjectDocs to upload after project is created
       pendingProjectDocs[docType] = file;
-      statusEl.textContent = '✓ ' + file.name + ' — will upload on submit';
+      statusEl.textContent = file.name + ': will upload when you submit';
       statusEl.className = 'doc-slot-status uploaded';
-      showToast('✓ File queued — will upload when you submit the project.', 'ok');
+      showToast('File ready. It will upload when you submit the project.', 'ok');
       btn.style.display = 'none';
       return;
     }
@@ -1693,8 +1700,8 @@ async function uploadProjectDoc(docType, projectId = null) {
     });
     if (!metaRes.success) throw new Error(metaRes.error || 'Failed to save metadata');
 
-    showToast('✓ ' + file.name + ' uploaded!', 'ok');
-    if (statusEl) { statusEl.textContent = '✓ ' + file.name; statusEl.className = 'doc-slot-status uploaded'; }
+    showToast(file.name + ' uploaded!', 'ok');
+    if (statusEl) { statusEl.textContent = file.name; statusEl.className = 'doc-slot-status uploaded'; }
     btn.style.display = 'none';
 
     // Refresh docs list if in edit modal
@@ -1704,7 +1711,7 @@ async function uploadProjectDoc(docType, projectId = null) {
     showToast('Error: ' + e.message, 'error');
   } finally {
     btn.disabled = false;
-    icon.textContent = '↑';
+    icon.textContent = '';
   }
 }
 
@@ -1857,9 +1864,9 @@ async function submitProject() {
       // instead of showing a plain success message.
       if (result.data.partial && Array.isArray(result.data.partial_errors)) {
         const failed = result.data.partial_errors.map(e => e.section).join(', ');
-        showToast('⚠ Project saved, but these sections failed to save: ' + failed + '. Open the project and re-add them.', 'error');
+        showToast('Project saved, but these sections failed to save: ' + failed + '. Open the project and re-add them.', 'error');
       } else {
-        showToast('✓ Project submitted to DLCI database!', 'ok');
+        showToast('Project submitted to DLCI database!', 'ok');
       }
       setTimeout(() => {
         document.querySelectorAll('#view-entry .field-input, #view-entry .field-textarea').forEach(el => el.value = '');
@@ -1882,7 +1889,7 @@ async function submitProject() {
         renderActivities(); renderRisks();
         goToStep(0);
         btn.disabled = false;
-        document.getElementById('submit-icon').textContent = '✓';
+        document.getElementById('submit-icon').textContent = '';
         document.getElementById('submit-label').textContent = 'Submit to DLCI Database';
         showView('projects');
       }, 1500);
@@ -1890,7 +1897,7 @@ async function submitProject() {
   } catch(e) {
     showToast('Error: ' + e.message, 'error');
     btn.disabled = false;
-    document.getElementById('submit-icon').textContent = '✓';
+    document.getElementById('submit-icon').textContent = '';
     document.getElementById('submit-label').textContent = 'Submit to DLCI Database';
   }
 }
@@ -2017,7 +2024,7 @@ async function viewProject(id) {
 function renderDetailDocuments(docs) {
   const el = document.getElementById('detail-documents');
   if (!docs.length) {
-    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No documents attached yet. Use Edit Project → Documents to upload files.</div>';
+    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No documents attached yet. Use Edit Project, then Documents to upload files.</div>';
     return;
   }
   const typeLabel = { logframe: 'Logframe', gantt: 'Gantt Chart', other: 'Other' };
@@ -2029,7 +2036,7 @@ function renderDetailDocuments(docs) {
       ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
       </a>` : ''}
-      <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteProjectDocument('${d.id}')">✕</button>
+      <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteProjectDocument('${d.id}')" aria-label="Delete">✕</button>
     </div>`).join('');
 }
 
@@ -2072,7 +2079,7 @@ function switchEpTab(n) {
   epCurrentTab = n;
   document.querySelectorAll('.edit-panel-tabs .ep-tab').forEach((t, i) => t.classList.toggle('active', i === n));
   document.querySelectorAll('.ep-section').forEach((s, i) => s.classList.toggle('show', i === n));
-  const labels = ['Save Changes', 'Save Changes', 'Save Activity', 'Add Activity', 'Save Logframe Row', 'PMP (Read-only)', 'Save Documents'];
+  const labels = ['Save Changes', 'Save Changes', 'Save Activity', 'Add Activity', 'Save Logframe Row', 'Save PMP', 'Save Documents'];
   document.getElementById('ep-save-label').textContent = labels[n] || 'Save';
   if (n === 4 && currentProjectId) loadLogframe();
   if (n === 5 && currentProjectData) renderPMP(currentProjectData.indicators || []);
@@ -2095,7 +2102,7 @@ function renderEpIndicators(indicators) {
       <div class="form-grid form-grid-3" style="gap:10px;margin-bottom:10px;">
         <div class="field"><label class="field-label">Baseline</label><input type="number" class="field-input" id="ep-ind-base-${ind.id}" value="${esc(ind.baseline_value ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;"></div>
         <div class="field"><label class="field-label">Target</label><input type="number" class="field-input" id="ep-ind-tgt-${ind.id}" value="${esc(ind.overall_target ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
-        <div class="field"><label class="field-label" style="color:var(--green);">Actual ✎</label><input type="number" class="field-input" id="ep-ind-actual-${ind.id}" value="${esc(ind.overall_actual ?? '')}" placeholder="Enter actual" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
+        <div class="field"><label class="field-label" style="color:var(--green);">Actual</label><input type="number" class="field-input" id="ep-ind-actual-${ind.id}" value="${esc(ind.overall_actual ?? '')}" placeholder="Enter actual" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;"><div id="ep-pct-bar-${ind.id}" style="height:100%;border-radius:3px;width:${Math.min(pct||0,100)}%;background:${c};transition:width 0.3s,background 0.3s;"></div></div>
@@ -2131,12 +2138,12 @@ function renderEpMilestones(milestones) {
     <div class="edit-ms-card">
       <div class="form-grid" style="gap:10px;">
         <div class="field">
-          <label class="field-label" style="color:var(--green);">Achievement Description ✎</label>
+          <label class="field-label" style="color:var(--green);">Achievement Description</label>
           <input type="text" class="field-input" id="ep-ms-title-${ms.id}" value="${esc(ms.title)}" placeholder="Achievement description" style="font-size:13px;padding:8px 11px;">
         </div>
         <div class="form-grid form-grid-2" style="gap:10px;">
           <div class="field">
-            <label class="field-label" style="color:var(--amber);">Status ✎</label>
+            <label class="field-label" style="color:var(--amber);">Status</label>
             <select class="field-select" id="ep-ms-status-${ms.id}" style="font-size:13px;padding:8px 11px;">
               ${statusOpts.map(o => `<option value="${o.value}"${ms.status === o.value ? ' selected' : ''}>${o.label}</option>`).join('')}
             </select>
@@ -2152,7 +2159,7 @@ function renderEpMilestones(milestones) {
 
 function populateEditActivitySelect(indicators) {
   const sel = document.getElementById('ep-edit-act-select');
-  sel.innerHTML = '<option value="">— choose an activity —</option>';
+  sel.innerHTML = '<option value="">Choose an activity</option>';
   indicators.forEach(ind => { sel.innerHTML += `<option value="${ind.id}">${esc(ind.name || 'Unnamed activity')}</option>`; });
   document.getElementById('ep-edit-act-body').style.display = 'none';
 }
@@ -2203,7 +2210,7 @@ async function loadEpAttachments(activityId) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
         <span style="flex:1;font-size:12px;color:var(--text-primary);">${esc(a.file_name || a.file_path)}</span>
         <span style="font-size:11px;color:var(--text-muted);">${a.file_size ? (a.file_size/1024).toFixed(0)+'KB' : ''}</span>
-        <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpAttachment('${a.id}','${activityId}')">✕</button>
+        <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpAttachment('${a.id}','${activityId}')" aria-label="Delete">✕</button>
       </div>`).join('');
   } catch { el.innerHTML = '<div style="font-size:12px;color:var(--red);">Failed to load attachments.</div>'; }
 }
@@ -2234,13 +2241,13 @@ async function uploadEpAttachment() {
     };
     const r = await apiPost('/api/attachments', payload);
     if (!r.success) throw new Error(r.error || 'Upload failed');
-    showToast('✓ Attachment recorded!', 'ok');
+    showToast('Attachment recorded!', 'ok');
     input.value = '';
     document.getElementById('ep-ea-file-label').textContent = 'Choose file to attach';
     btn.style.display = 'none';
     loadEpAttachments(epEditingIndicatorId);
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
-  finally { btn.disabled = false; document.getElementById('ep-ea-upload-icon').textContent = '↑'; }
+  finally { btn.disabled = false; document.getElementById('ep-ea-upload-icon').textContent = ''; }
 }
 
 async function deleteEpAttachment(attachId, activityId) {
@@ -2263,7 +2270,7 @@ async function loadEpMediaLinks(activityId) {
       <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         <a href="${safeUrl(m.url)}" target="_blank" rel="noopener" style="flex:1;font-size:12px;color:var(--text-secondary);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(m.label || m.url)}</a>
-        <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpMediaLink('${m.id}','${activityId}')">✕</button>
+        <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpMediaLink('${m.id}','${activityId}')" aria-label="Delete">✕</button>
       </div>`).join('');
   } catch { el.innerHTML = '<div style="font-size:12px;color:var(--red);">Failed to load media links.</div>'; }
 }
@@ -2278,7 +2285,7 @@ async function addEpMediaLink() {
     if (!r.success) throw new Error(r.error);
     document.getElementById('ep-ea-media-url').value   = '';
     document.getElementById('ep-ea-media-label').value = '';
-    showToast('✓ Media link added!', 'ok');
+    showToast('Media link added!', 'ok');
     loadEpMediaLinks(epEditingIndicatorId);
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
 }
@@ -2312,7 +2319,7 @@ async function loadEpProjectDocs() {
         ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
         </a>` : ''}
-        <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteEpProjectDoc('${d.id}')">✕</button>
+        <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteEpProjectDoc('${d.id}')" aria-label="Delete">✕</button>
       </div>`).join('');
   } catch { el.innerHTML = '<div style="color:var(--red);font-size:13px;">Failed to load documents.</div>'; }
 }
@@ -2368,7 +2375,7 @@ async function saveEditPanel() {
       }));
       const r = await apiPatch('/api/projects/' + currentProjectId + '/indicators', { updates });
       if (!r.success) throw new Error(r.error || 'Failed to save actuals');
-      showToast('✓ Actuals updated!', 'ok');
+      showToast('Actuals updated!', 'ok');
       await viewProject(currentProjectId);
       renderEpIndicators(currentProjectData?.indicators || []);
 
@@ -2383,7 +2390,7 @@ async function saveEditPanel() {
       }));
       const r = await apiPatch('/api/projects/' + currentProjectId + '/milestones', { updates });
       if (!r.success) throw new Error(r.error || 'Failed to save achievement statuses');
-      showToast('✓ Achievements updated!', 'ok');
+      showToast('Achievements updated!', 'ok');
       await viewProject(currentProjectId);
       renderEpMilestones(currentProjectData?.milestones || []);
 
@@ -2404,7 +2411,7 @@ async function saveEditPanel() {
       };
       const r = await apiPatch('/api/indicators/' + epEditingIndicatorId, payload);
       if (!r.success) throw new Error(r.error || 'Failed to save activity');
-      showToast('✓ Activity saved!', 'ok');
+      showToast('Activity saved!', 'ok');
       await viewProject(currentProjectId);
       populateEditActivitySelect(currentProjectData?.indicators || []);
       const sel = document.getElementById('ep-edit-act-select');
@@ -2429,7 +2436,7 @@ async function saveEditPanel() {
       };
       const r = await apiPost('/api/projects/' + currentProjectId + '/indicators', newAct);
       if (!r.success) throw new Error(r.error || 'Failed to add activity');
-      showToast('✓ New activity added!', 'ok');
+      showToast('New activity added!', 'ok');
       clearNewActivityForm();
       await viewProject(currentProjectId);
       populateEditActivitySelect(currentProjectData?.indicators || []);
@@ -2438,7 +2445,7 @@ async function saveEditPanel() {
       await saveEditPanelLogframe();
 
     } else if (epCurrentTab === 5) {
-      showToast('PMP fields auto-save on blur — all changes saved.', 'ok');
+      showToast('PMP changes save as you go. Nothing left to save.', 'ok');
 
     } else if (epCurrentTab === 6) {
       // Documents are uploaded immediately via uploadEpProjectDoc — just refresh
@@ -2450,7 +2457,7 @@ async function saveEditPanel() {
     showToast('Error: ' + e.message, 'error');
   } finally {
     btn.disabled = false;
-    document.getElementById('ep-save-icon').textContent = '✓';
+    document.getElementById('ep-save-icon').textContent = '';
   }
 }
 
@@ -2480,7 +2487,7 @@ function exportExcel() {
   if (!currentProjectData) return showToast('No project data loaded.', 'error');
   const p = currentProjectData;
   const wb = XLSX.utils.book_new();
-  const summary = [['DLCI MEAL System — Project Progress Report'],['Generated:',new Date().toLocaleDateString()],[],['FIELD','VALUE'],['Project Title',p.title],['Project Code',p.code],['Status',p.status],['Organisation',p.organisation],['Donor',p.donor||'—'],['Country',p.country],['Region',p.county_region||'—'],['Start Date',p.start_date],['End Date',p.end_date],['Reporting Period',fromFrequencyEnum(p.reporting_period)],['Total Beneficiaries',p.beneficiaries_total||0],['Female Beneficiaries',p.beneficiaries_female||0],['Male Beneficiaries',p.beneficiaries_male||0],['Budget (USD)',p.budget_usd||'—'],['Project Manager',p.project_manager||'—'],['M&E Officer',p.me_officer||'—']];
+  const summary = [['DLCI MEAL System: Project Progress Report'],['Generated:',new Date().toLocaleDateString()],[],['FIELD','VALUE'],['Project Title',p.title],['Project Code',p.code],['Status',p.status],['Organisation',p.organisation],['Donor',p.donor||'—'],['Country',p.country],['Region',p.county_region||'—'],['Start Date',p.start_date],['End Date',p.end_date],['Reporting Period',fromFrequencyEnum(p.reporting_period)],['Total Beneficiaries',p.beneficiaries_total||0],['Female Beneficiaries',p.beneficiaries_female||0],['Male Beneficiaries',p.beneficiaries_male||0],['Budget (USD)',p.budget_usd||'—'],['Project Manager',p.project_manager||'—'],['M&E Officer',p.me_officer||'—']];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'Summary');
   const inds = (p.indicators||[]).map(i=>({ Indicator:i.name, Level:i.result_level, Unit:i.unit_of_measurement, Baseline:i.baseline_value, Target:i.overall_target, Actual:i.overall_actual, 'Achievement (%)':i.achievement_rate?Math.round(i.achievement_rate):null, Status:!i.achievement_rate?'No Data':i.achievement_rate>=80?'On Track':i.achievement_rate>=50?'At Risk':'Off Track', 'Data Source':i.data_source }));
   if (inds.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inds), 'Activities');
@@ -2497,7 +2504,7 @@ function exportExcel() {
   }));
   if (docs.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(docs), 'Documents');
   XLSX.writeFile(wb, `DLCI_Report_${p.code}_${new Date().toISOString().slice(0,10)}.xlsx`);
-  showToast('✓ Excel report downloaded!', 'ok');
+  showToast('Excel report downloaded!', 'ok');
 }
 
 // ✏️ CHANGE 6: exportPDF — added Project Documents section
@@ -2515,7 +2522,7 @@ function exportPDF() {
   </tr>`).join('')}
   </tbody></table>` : '';
 
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>DLCI MEAL Report — ${esc(p.title)}</title>
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>DLCI MEAL Report: ${esc(p.title)}</title>
   <style>
     body{font-family:Arial,sans-serif;color:#1a1a1a;padding:40px;max-width:900px;margin:0 auto;}
     .header{display:flex;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #004820;}
@@ -2559,7 +2566,7 @@ function exportPDF() {
   </tbody></table>
   <h2>Achievements</h2>
   <table><thead><tr><th>Achievement</th><th>Due Date</th><th>Status</th><th>Responsible</th></tr></thead><tbody>
-  ${(p.milestones||[]).map(m=>`<tr><td>${esc(m.title||'—')}</td><td>${esc(m.due_date||'—')}</td><td>${esc(m.status||'—')}</td><td>${esc(m.responsible||'—')}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#666;">No achievements recorded</td></tr>'}
+  ${(p.milestones||[]).map(m=>`<tr><td>${esc(m.title||'—')}</td><td>${esc(m.due_date||'—')}</td><td>${esc(label(m.status||'—'))}</td><td>${esc(m.responsible||'—')}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#666;">No achievements recorded</td></tr>'}
   </tbody></table>
   <h2>Risk Register</h2>
   <table><thead><tr><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody>
@@ -2573,7 +2580,7 @@ function exportPDF() {
   win.document.write(html);
   win.document.close();
   setTimeout(()=>{ win.print(); }, 500);
-  showToast('✓ PDF report ready — use Print to save as PDF', 'ok');
+  showToast('PDF report ready. Use Print to save as PDF', 'ok');
 }
 
 async function loadKoboProjects() {
@@ -2602,10 +2609,10 @@ async function triggerKoboSync() {
   addSyncLog(`Starting sync for form ${uid}…`,'info');
   try {
     const r = await apiPost('/api/kobo/sync', { asset_uid: uid, project_id: projId });
-    if (r.success) { addSyncLog(`✓ Sync started. Log ID: ${r.data.log_id}`,'ok'); }
+    if (r.success) { addSyncLog(`Sync started. Log ID: ${r.data.log_id}`,'ok'); }
     else { addSyncLog('Error: '+(r.error||'Unknown'),'err'); }
   } catch(e) { addSyncLog('Error: '+e.message,'err'); }
-  finally { btn.disabled=false; document.getElementById('kobo-sync-icon').textContent='↻'; }
+  finally { btn.disabled=false; document.getElementById('kobo-sync-icon').textContent=''; }
 }
 function addSyncLog(msg, type='info') {
   const log = document.getElementById('sync-log');
@@ -2709,7 +2716,7 @@ function suggestProjectCode() {
 function saveDraft() {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(collectDraftState()));
-    showToast('✓ Draft saved at ' + new Date().toLocaleTimeString(), 'ok');
+    showToast('Draft saved at ' + new Date().toLocaleTimeString(), 'ok');
   } catch(e) {
     showToast('Could not save draft: ' + e.message, 'error');
   }
@@ -2760,7 +2767,7 @@ function maybeOfferDraftRestore() {
 function acceptDraftRestore() {
   restoreDraft();
   document.getElementById('draft-restore-modal').classList.remove('show');
-  showToast('✓ Draft restored.', 'ok');
+  showToast('Draft restored.', 'ok');
 }
 function declineDraftRestore() {
   clearDraft();
@@ -2828,7 +2835,7 @@ function renderLogframe() {
               <td><input class="lf-input" type="number" id="lf-act-${row.id}"  value="${esc(row.overall_actual??'')}" placeholder="—" style="color:${pct!==null?(pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)'):'inherit'}"></td>
               <td><textarea class="lf-textarea" id="lf-mov-${row.id}" placeholder="Source of verification…">${esc(row.means_of_verification||'')}</textarea></td>
               <td><textarea class="lf-textarea" id="lf-assum-${row.id}" placeholder="Assumptions…">${esc(row.assumptions||'')}</textarea></td>
-              <td><button class="btn btn-danger btn-sm" style="padding:4px 8px;" onclick="deleteLogframeRow('${row.id}')">✕</button></td>
+              <td><button class="btn btn-danger btn-sm" style="padding:4px 8px;" onclick="deleteLogframeRow('${row.id}')" aria-label="Delete">✕</button></td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -2845,7 +2852,7 @@ async function addLogframeRow() {
     if (!r.success) throw new Error(r.error);
     logframeRows.push(r.data);
     renderLogframe();
-    showToast('✓ Row added — fill in the details and save.', 'ok');
+    showToast('Row added. Fill in the details and save.', 'ok');
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
 }
 
@@ -2863,7 +2870,7 @@ async function saveLogframeRow(rowId) {
   try {
     const r = await apiPatch('/api/logframe/' + rowId, payload);
     if (!r.success) throw new Error(r.error);
-    showToast('✓ Row saved!', 'ok');
+    showToast('Row saved!', 'ok');
     const idx = logframeRows.findIndex(r => String(r.id) === String(rowId));
     if (idx > -1) logframeRows[idx] = { ...logframeRows[idx], ...payload };
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
@@ -3030,7 +3037,7 @@ async function saveLearningEntry() {
     const r = await apiPost('/api/learning', payload);
     if (!r.success) throw new Error(r.error);
     closeLearningModal();
-    showToast('✓ Learning entry saved!', 'ok');
+    showToast('Learning entry saved!', 'ok');
     loadLearningEntries();
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
 }
@@ -3072,7 +3079,7 @@ async function loadDisseminationPlans() {
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-          <span class="badge ${statusBadge[d.status]||'badge-blue'}">${esc(d.status||'planned')}</span>
+          <span class="badge ${statusBadge[d.status]||'badge-blue'}">${esc(label(d.status||'planned'))}</span>
           <button class="btn btn-danger btn-sm" onclick="deleteDissemPlan('${d.id}')">Delete</button>
         </div>
       </div>`).join('');
@@ -3106,7 +3113,7 @@ async function saveDisseminationPlan() {
     const r = await apiPost('/api/dissemination', payload);
     if (!r.success) throw new Error(r.error);
     closeDissemModal();
-    showToast('✓ Dissemination plan saved!', 'ok');
+    showToast('Dissemination plan saved!', 'ok');
     loadDisseminationPlans();
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
 }
@@ -3191,7 +3198,7 @@ async function saveEvaluation() {
     const r = await apiPost('/api/evaluations', payload);
     if (!r.success) throw new Error(r.error);
     closeEvalModal();
-    showToast('✓ Evaluation saved!', 'ok');
+    showToast('Evaluation saved!', 'ok');
     loadEvaluations();
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
 }

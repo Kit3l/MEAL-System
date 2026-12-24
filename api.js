@@ -43,8 +43,18 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.ALLOWED_ORIGINS?.split(",") || "*" }));
 app.use(express.json({ limit: "10mb" })); // ✏️ CHANGE 1: increased limit for file uploads
 
-// Rate limit: 100 requests per 15 minutes per IP
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
+// Request limits, on /api only: pages, images and /health are never counted.
+//   Per address: generous, because a whole office can share one internet address.
+//   Per user:    applied after sign-in is checked (see below), so one person
+//                cannot use up everyone else's allowance.
+const LIMIT_WINDOW = 15 * 60 * 1000;
+const limitOptions = {
+  windowMs: LIMIT_WINDOW,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: "Too many requests. Please wait a few minutes and try again." },
+};
+app.use("/api", rateLimit({ ...limitOptions, limit: 3000 }));
 
 // ─── Authentication middleware ────────────────────────────────────────────────
 // Verifies that each /api request carries a valid Supabase user token (JWT).
@@ -109,6 +119,12 @@ async function authMiddleware(req, res, next) {
 }
 
 app.use(authMiddleware);
+app.use("/api", rateLimit({
+  ...limitOptions,
+  limit: 600,
+  skip: (req) => !req.user, // the Kobo webhook has no user
+  keyGenerator: (req) => req.user.id,
+}));
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -1229,11 +1245,12 @@ app.delete("/api/dissemination/:id", async (req, res) => {
 
 const path = require("path");
 
-app.use(express.static(path.join(__dirname, "public")));
-
+// The front door is the landing page; the app itself lives at /index.html
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(path.join(__dirname, "public", "landing.html"));
 });
+
+app.use(express.static(path.join(__dirname, "public"), { index: false }));
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "MEAL API", version: "1.1.0", time: new Date().toISOString() });

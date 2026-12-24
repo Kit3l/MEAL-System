@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DLCI MEAL System</title>
+<script>
+// Supabase falls back to this page when a return address is not allowed: pass the sign-in or reset details on
+if (/type=recovery|error_code=/.test(location.hash)) location.replace('login.html' + location.hash);
+else if (/access_token=/.test(location.hash)) location.replace('index.html' + location.hash);
+</script>
 <meta name="description" content="The monitoring, evaluation, accountability and learning system for DLCI programmes in the drylands of the Horn of Africa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
