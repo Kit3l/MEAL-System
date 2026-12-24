@@ -1648,7 +1648,7 @@ function renderActivities() {
           <span style="font-size:12px;color:var(--text-muted);width:100px;flex-shrink:0;font-family:var(--font-head);">Attach File</span>
           <label class="verify-file-btn" for="act-file-${act.id}">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-            <span id="act-file-name-${act.id}">Attach report or evidence</span>
+            <span id="act-file-name-${act.id}">${act._file instanceof File ? esc(act._file.name) : 'Attach report or evidence'}</span>
           </label>
           <input type="file" class="verify-file-input" id="act-file-${act.id}" accept=".pdf,.doc,.docx,.xlsx,.xls,.jpg,.jpeg,.png" onchange="updateFileName(${act.id})">
         </div>
@@ -1677,6 +1677,8 @@ function calcActPct(id) {
 function updateFileName(actId) {
   const input = document.getElementById('act-file-' + actId);
   const label = document.getElementById('act-file-name-' + actId);
+  const act = activities.find(a => a.id === actId);
+  if (act && input?.files.length) act._file = input.files[0];
   if (input && input.files.length > 0) { label.textContent = input.files[0].name; label.style.color = 'var(--green)'; }
 }
 
@@ -1742,98 +1744,60 @@ function onDocFileChosen(docType) {
   }
 }
 
-async function uploadProjectDoc(docType, projectId = null) {
+// Uploads a file, then records it against the project (or one of its activities). Throws if either step fails.
+async function uploadFile(projectId, file, docType, activityId = null) {
+  const url = await apiPost('/api/projects/' + projectId + '/documents/upload-url', {
+    file_name: file.name, file_type: file.type, document_type: docType,
+  });
+  if (!url.success) throw new Error(url.error || 'Could not start the upload');
+  const put = await fetch(url.data.upload_url, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+  if (!put.ok) throw new Error('The file could not be stored');
+  const saved = await apiPost('/api/projects/' + projectId + '/documents', {
+    file_name: file.name, file_size: file.size, file_type: file.type,
+    file_path: url.data.file_path, public_url: url.data.public_url,
+    document_type: docType, activity_id: activityId,
+  });
+  if (!saved.success) throw new Error(saved.error || 'The file was stored but not recorded');
+}
+
+// During registration there is no project yet, so keep the file until the form is submitted
+function uploadProjectDoc(docType) {
   const input = document.getElementById('doc-file-' + docType);
   if (!input.files.length) return showToast('Choose a file first.', 'error');
   const file = input.files[0];
-  const btn  = document.getElementById('doc-upload-btn-' + docType);
-  const icon = document.getElementById('doc-upload-icon-' + docType);
+  pendingProjectDocs[docType] = file;
   const statusEl = document.getElementById('slot-status-' + docType);
-
-  btn.disabled = true;
-  icon.innerHTML = '<span class="spinner"></span>';
-
-  try {
-    // If we have a projectId (post-registration upload from edit modal),
-    // use it directly. Otherwise queue for after submission.
-    const pid = projectId || window._pendingProjectId;
-
-    if (!pid) {
-      // During registration — store file in pendingProjectDocs to upload after project is created
-      pendingProjectDocs[docType] = file;
-      statusEl.textContent = file.name + ': will upload when you submit';
-      statusEl.className = 'doc-slot-status uploaded';
-      showToast('File ready. It will upload when you submit the project.', 'ok');
-      btn.style.display = 'none';
-      return;
-    }
-
-    // Get presigned URL
-    const urlRes = await apiPost('/api/projects/' + pid + '/documents/upload-url', {
-      file_name:     file.name,
-      file_type:     file.type,
-      document_type: docType,
-    });
-    if (!urlRes.success) throw new Error(urlRes.error || 'Failed to get upload URL');
-
-    // Upload file bytes directly to Supabase Storage
-    const uploadRes = await fetch(urlRes.data.upload_url, {
-      method: 'PUT',
-      headers: { 'Content-Type': file.type },
-      body: file,
-    });
-    if (!uploadRes.ok) throw new Error('Storage upload failed');
-
-    // Save metadata to DB
-    const metaRes = await apiPost('/api/projects/' + pid + '/documents', {
-      file_name:     file.name,
-      file_size:     file.size,
-      file_type:     file.type,
-      file_path:     urlRes.data.file_path,
-      public_url:    urlRes.data.public_url,
-      document_type: docType,
-    });
-    if (!metaRes.success) throw new Error(metaRes.error || 'Failed to save metadata');
-
-    showToast(file.name + ' uploaded!', 'ok');
-    if (statusEl) { statusEl.textContent = file.name; statusEl.className = 'doc-slot-status uploaded'; }
-    btn.style.display = 'none';
-
-    // Refresh docs list if in edit modal
-    if (projectId) loadEpProjectDocs();
-
-  } catch(e) {
-    showToast('Error: ' + e.message, 'error');
-  } finally {
-    btn.disabled = false;
-    icon.textContent = '';
-  }
+  statusEl.textContent = file.name + ': will upload when you submit';
+  statusEl.className = 'doc-slot-status uploaded';
+  document.getElementById('doc-upload-btn-' + docType).style.display = 'none';
+  showToast('File ready. It will upload when you submit the project.', 'ok');
 }
 
-async function uploadPendingDocs(projectId) {
-  // Called after project is successfully created during registration
+// After a project is created: upload its documents, and each activity's evidence and link.
+// Returns the names of anything that failed, so the person can be told.
+async function uploadPendingDocs(projectId, savedActivities) {
+  const failed = [];
+  const attempt = async (name, work) => {
+    try { await work(); } catch (e) { console.error('[Upload]', name, e.message); failed.push(name); }
+  };
   for (const [docType, file] of Object.entries(pendingProjectDocs)) {
-    if (!file) continue;
-    try {
-      const urlRes = await apiPost('/api/projects/' + projectId + '/documents/upload-url', {
-        file_name: file.name, file_type: file.type, document_type: docType,
-      });
-      if (!urlRes.success) continue;
-
-      await fetch(urlRes.data.upload_url, {
-        method: 'PUT', headers: { 'Content-Type': file.type }, body: file,
-      });
-
-      await apiPost('/api/projects/' + projectId + '/documents', {
-        file_name: file.name, file_size: file.size, file_type: file.type,
-        file_path: urlRes.data.file_path, public_url: urlRes.data.public_url,
-        document_type: docType,
-      });
-    } catch(e) {
-      console.error('[Doc upload]', docType, e.message);
-    }
+    if (file) await attempt(file.name, () => uploadFile(projectId, file, docType));
+  }
+  for (const [i, act] of activities.entries()) {
+    const saved = savedActivities.find(a => a.sort_order === i); // saved in the order they were entered
+    const hasFile = act._file instanceof File; // a restored draft cannot bring the file back
+    if (hasFile) await attempt(act._file.name, () => {
+      if (!saved) throw new Error('activity was not saved');
+      return uploadFile(projectId, act._file, 'other', saved.id);
+    });
+    if (act._media) await attempt(act._media, async () => {
+      if (!saved) throw new Error('activity was not saved');
+      const r = await apiPost('/api/media-links', { project_id: projectId, activity_id: saved.id, url: act._media, title: act._media });
+      if (!r.success) throw new Error(r.error);
+    });
   }
   pendingProjectDocs = { logframe: null, gantt: null, other: null };
+  return failed;
 }
 
 // ✏️ CHANGE 2: Updated populateReview to trigger at step 5
@@ -1948,18 +1912,13 @@ async function submitProject() {
     if (result.success) {
       const newProjectId = result.data.project.id;
 
-      // ✏️ CHANGE 3: Upload any pending documents now that we have a real project ID
-      const hasPendingDocs = Object.values(pendingProjectDocs).some(f => f !== null);
-      if (hasPendingDocs) {
-        document.getElementById('submit-label').textContent = 'Uploading documents…';
-        await uploadPendingDocs(newProjectId);
-      }
+      document.getElementById('submit-label').textContent = 'Uploading files…';
+      const notUploaded = await uploadPendingDocs(newProjectId, result.data.indicators || []);
 
-      // ✏️ ITEM 3: If the project saved but some sections failed, warn clearly
-      // instead of showing a plain success message.
-      if (result.data.partial && Array.isArray(result.data.partial_errors)) {
-        const failed = result.data.partial_errors.map(e => e.section).join(', ');
-        showToast('Project saved, but these sections failed to save: ' + failed + '. Open the project and re-add them.', 'error');
+      // The project is saved, but say clearly if any part of it was not
+      const problems = (result.data.partial_errors || []).map(e => e.section).concat(notUploaded);
+      if (problems.length) {
+        showToast('Project saved, but these were not: ' + problems.join(', ') + '. Open the project and add them again.', 'error');
       } else {
         showToast('Project submitted to DLCI database!', 'ok');
       }
@@ -2306,7 +2265,7 @@ async function loadEpAttachments(activityId) {
     el.innerHTML = items.map(a => `
       <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-        <span style="flex:1;font-size:12px;color:var(--text-primary);">${esc(a.file_name || a.file_path)}</span>
+        ${a.public_url ? `<a href="${safeUrl(a.public_url)}" target="_blank" rel="noopener" style="flex:1;font-size:12px;color:var(--forest);">${esc(a.file_name || a.file_path)}</a>` : `<span style="flex:1;font-size:12px;color:var(--text-primary);">${esc(a.file_name || a.file_path)} (name only, no file)</span>`}
         <span style="font-size:11px;color:var(--text-muted);">${a.file_size ? (a.file_size/1024).toFixed(0)+'KB' : ''}</span>
         <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpAttachment('${a.id}','${activityId}')" aria-label="Delete">✕</button>
       </div>`).join('');
@@ -2329,17 +2288,8 @@ async function uploadEpAttachment() {
   btn.disabled = true;
   document.getElementById('ep-ea-upload-icon').innerHTML = '<span class="spinner"></span>';
   try {
-    const payload = {
-      activity_id: epEditingIndicatorId,
-      file_name:   file.name,
-      file_size:   file.size,
-      file_type:   file.type,
-      file_path:   `activities/${epEditingIndicatorId}/${file.name}`,
-      uploaded_at: new Date().toISOString(),
-    };
-    const r = await apiPost('/api/attachments', payload);
-    if (!r.success) throw new Error(r.error || 'Upload failed');
-    showToast('Attachment recorded!', 'ok');
+    await uploadFile(currentProjectId, file, 'other', epEditingIndicatorId);
+    showToast(file.name + ' uploaded!', 'ok');
     input.value = '';
     document.getElementById('ep-ea-file-label').textContent = 'Choose file to attach';
     btn.style.display = 'none';
@@ -2367,7 +2317,7 @@ async function loadEpMediaLinks(activityId) {
     el.innerHTML = items.map(m => `
       <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        <a href="${safeUrl(m.url)}" target="_blank" rel="noopener" style="flex:1;font-size:12px;color:var(--text-secondary);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(m.label || m.url)}</a>
+        <a href="${safeUrl(m.url)}" target="_blank" rel="noopener" style="flex:1;font-size:12px;color:var(--text-secondary);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(m.title || m.url)}</a>
         <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpMediaLink('${m.id}','${activityId}')" aria-label="Delete">✕</button>
       </div>`).join('');
   } catch { el.innerHTML = '<div style="font-size:12px;color:var(--red);">Failed to load media links.</div>'; }
@@ -2379,7 +2329,7 @@ async function addEpMediaLink() {
   const label = document.getElementById('ep-ea-media-label')?.value.trim();
   if (!url) return showToast('Enter a URL first.', 'error');
   try {
-    const r = await apiPost('/api/media-links', { activity_id: epEditingIndicatorId, url, label: label || url });
+    const r = await apiPost('/api/media-links', { project_id: currentProjectId, activity_id: epEditingIndicatorId, url, title: label || url });
     if (!r.success) throw new Error(r.error);
     document.getElementById('ep-ea-media-url').value   = '';
     document.getElementById('ep-ea-media-label').value = '';
@@ -2430,13 +2380,22 @@ function onEpDocFileChosen() {
 }
 
 async function uploadEpProjectDoc() {
-  const input   = document.getElementById('ep-doc-file-input');
-  const docType = document.getElementById('ep-doc-type')?.value || 'other';
+  const input = document.getElementById('ep-doc-file-input');
   if (!input.files.length) return showToast('Choose a file first.', 'error');
-  await uploadProjectDoc(docType, currentProjectId);
-  input.value = '';
-  document.getElementById('ep-doc-file-label').textContent = 'Choose file';
-  document.getElementById('ep-doc-upload-btn').style.display = 'none';
+  const file = input.files[0];
+  const btn  = document.getElementById('ep-doc-upload-btn');
+  const icon = document.getElementById('ep-doc-upload-icon');
+  btn.disabled = true;
+  icon.innerHTML = '<span class="spinner"></span>';
+  try {
+    await uploadFile(currentProjectId, file, document.getElementById('ep-doc-type')?.value || 'other');
+    showToast(file.name + ' uploaded!', 'ok');
+    input.value = '';
+    document.getElementById('ep-doc-file-label').textContent = 'Choose file';
+    btn.style.display = 'none';
+    loadEpProjectDocs();
+  } catch (e) { showToast('Not uploaded: ' + e.message, 'error'); }
+  finally { btn.disabled = false; icon.textContent = ''; }
 }
 
 async function deleteEpProjectDoc(docId) {
@@ -2598,7 +2557,7 @@ function exportExcel() {
     'Document Type': d.document_type === 'logframe' ? 'Logframe' : d.document_type === 'gantt' ? 'Gantt Chart' : 'Other',
     'File Name': d.file_name || '—',
     'Download Link': d.public_url || '—',
-    'Uploaded': d.uploaded_at ? new Date(d.uploaded_at).toLocaleDateString() : '—',
+    'Uploaded': d.created_at ? new Date(d.created_at).toLocaleDateString() : '—',
   }));
   if (docs.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(docs), 'Documents');
   XLSX.writeFile(wb, `DLCI_Report_${p.code}_${new Date().toISOString().slice(0,10)}.xlsx`);

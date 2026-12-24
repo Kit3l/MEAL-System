@@ -73,6 +73,8 @@ Deleting a project hides it and its records but keeps them in the database. The 
 
 Anyone without a role is a viewer. Invite people in Supabase under **Authentication > Users**, then set their role on the **People** page, which only admins see. The rules live in the "Roles" part of `api.js`. The page only hides buttons.
 
+Browsers cannot reach the tables directly: `migrations/2026-12-24_lock_database.sql` leaves the API as the only way in. Keep it that way for new tables.
+
 The first admins are added in the SQL Editor. See `migrations/2026-12-24_user_roles.sql`.
 
 ## Scheduled jobs

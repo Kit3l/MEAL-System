@@ -585,8 +585,7 @@ app.post("/api/projects/:id/documents", async (req, res) => {
     const payload = {
       ...req.body,
       project_id:  req.params.id,
-      activity_id: null, // explicitly null — this is a project-level document
-      uploaded_at: new Date().toISOString(),
+      activity_id: req.body?.activity_id || null, // set for an activity's evidence, null for a project document
     };
     const { data, error } = await supabase
       .from("attachments")
@@ -907,10 +906,9 @@ app.delete("/api/attachments/:id", async (req, res) => {
     .single();
   if (fetchError) return dbErr(res, fetchError);
 
-  // Route to the correct bucket
-  const bucket = attachment.activity_id ? "activity-attachments" : "project-documents";
+  // Every file is stored in one bucket
   if (attachment.file_path) {
-    await supabase.storage.from(bucket).remove([attachment.file_path]);
+    await supabase.storage.from("project-documents").remove([attachment.file_path]);
   }
 
   const { error } = await supabase.from("attachments").delete().eq("id", req.params.id);
