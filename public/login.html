@@ -166,9 +166,9 @@ dialog .link-button { display: block; margin: 18px auto 0; }
 const SUPABASE_URL  = 'https://lwxgkqnuhmrxszbfqqzn.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3eGdrcW51aG1yeHN6YmZxcXpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwOTE5MTMsImV4cCI6MjA5MDY2NzkxM30.nksc-1FM28AHWUjtZ80SBquTbfSeBkEYyd3_-mDAdss';
 
-// Read the reset link before Supabase clears it from the address bar
+// Read the reset or invitation link before Supabase clears it from the address bar
 const linkParams = new URLSearchParams(location.hash.slice(1));
-if (linkParams.get('type') === 'recovery') sessionStorage.setItem('resetting-password', '1');
+if (['recovery', 'invite'].includes(linkParams.get('type'))) sessionStorage.setItem('resetting-password', '1');
 
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON);

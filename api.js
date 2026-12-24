@@ -74,10 +74,11 @@ const ENFORCE_AUTH = true;
 //   /api/kobo/webhook — protected by its own API_SECRET
 // Static files (index.html, login.html, assets) are served later and are not /api routes.
 function isExemptPath(req) {
-  if (req.path === "/health") return true;
-  if (req.path === "/api/kobo/webhook") return true;
-  if (!req.path.startsWith("/api/")) return true; // static assets, root, etc.
-  return false;
+  // Express ignores upper and lower case when matching routes, so this must too.
+  // Otherwise /API/projects would skip the sign-in check.
+  const path = req.path.toLowerCase().replace(/\/+$/, "");
+  if (path === "/api/kobo/webhook") return true;
+  return path !== "/api" && !path.startsWith("/api/"); // pages, images and /health
 }
 
 async function authMiddleware(req, res, next) {
@@ -126,6 +127,106 @@ app.use("/api", rateLimit({
   keyGenerator: (req) => req.user.id,
 }));
 
+// ─── Roles ────────────────────────────────────────────────────────────────────
+// Everyone signed in can view. What else they can do depends on their role:
+//   admin                        everything, including deleting projects and managing people
+//   me_officer, project_manager  add and edit, but not delete projects
+//   field_officer                submit actuals and achievement progress only
+//   viewer                       nothing else. Also used for anyone without a role.
+const ROLES   = ["admin", "me_officer", "project_manager", "field_officer", "viewer"];
+const EDITORS = ["admin", "me_officer", "project_manager"];
+
+// The only changes a field officer may make, and the only fields that are kept from them
+const FIELD_OFFICER_ROUTES = [
+  { method: "PATCH", path: /^\/api\/projects\/[^/]+\/indicators\/?$/i, fields: ["id", "overall_actual"] },
+  { method: "PATCH", path: /^\/api\/projects\/[^/]+\/milestones\/?$/i, fields: ["id", "status"] },
+];
+
+const isWebhook = (req) => /^\/kobo\/webhook\/?$/i.test(req.path); // path after /api
+
+const roleCache = new Map(); // user id -> { role, ready, until }
+const ROLE_CACHE_MS = 30 * 1000;
+
+/** ready is false until migrations/2026-12-24_user_roles.sql has been run. Everyone is view-only until then. */
+async function getRole(userId) {
+  const cached = roleCache.get(userId);
+  if (cached && cached.until > Date.now()) return cached;
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle();
+  const missing = ["42P01", "PGRST205"].includes(error?.code);
+  if (error && !missing) throw new Error(error.message);
+  const entry = { role: data?.role || "viewer", ready: !missing, until: Date.now() + ROLE_CACHE_MS };
+  roleCache.set(userId, entry);
+  return entry;
+}
+
+app.use("/api", async (req, res, next) => {
+  if (isWebhook(req)) return next(); // checks its own secret
+  if (!req.user) return err(res, "Authentication required", 401);
+  try {
+    const { role, ready } = await getRole(req.user.id);
+    req.role = role;
+    req.rolesReady = ready;
+  } catch (e) {
+    console.error("[Roles]", e.message);
+    return err(res, "Could not check your permissions. Please try again.", 503);
+  }
+
+  const path = req.baseUrl + req.path;
+  if (/^\/api\/users(\/|$)/i.test(path)) {
+    return req.role === "admin" ? next() : err(res, "Only an administrator can manage people.", 403);
+  }
+  if (req.method === "GET" || req.method === "HEAD") return next();
+  if (req.method === "DELETE" && /^\/api\/projects\/[^/]+\/?$/i.test(path) && req.role !== "admin") {
+    return err(res, "Only an administrator can delete a project.", 403);
+  }
+  if (EDITORS.includes(req.role)) return next();
+
+  const allowed = req.role === "field_officer" &&
+    FIELD_OFFICER_ROUTES.find((r) => r.method === req.method && r.path.test(path));
+  if (!allowed) return err(res, "Your role does not allow this change. Ask an administrator if you need access.", 403);
+  const updates = Array.isArray(req.body?.updates) ? req.body.updates : [];
+  req.body = {
+    updates: updates.map((u) => Object.fromEntries(Object.entries(u || {}).filter(([k]) => allowed.fields.includes(k)))),
+  };
+  next();
+});
+
+/** GET /api/me — who is signed in, and what they can do */
+app.get("/api/me", (req, res) => {
+  ok(res, { id: req.user.id, email: req.user.email, role: req.role, roles_ready: req.rolesReady });
+});
+
+/** GET /api/users — everyone with an account, with their role (admins only) */
+app.get("/api/users", async (req, res) => {
+  try {
+    const { data: accounts, error } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (error) return dbErr(res, error);
+    const { data: roles, error: rolesError } = await supabase.from("user_roles").select("user_id, role");
+    if (rolesError) return dbErr(res, rolesError);
+    const byId = new Map(roles.map((r) => [r.user_id, r.role]));
+    ok(res, accounts.users
+      .map((u) => ({ id: u.id, email: u.email, role: byId.get(u.id) || "viewer", last_sign_in_at: u.last_sign_in_at || null }))
+      .sort((a, b) => (a.email || "").localeCompare(b.email || "")));
+  } catch (e) { err(res, e.message); }
+});
+
+/** PATCH /api/users/:id — change someone's role (admins only). Body: { role } */
+app.patch("/api/users/:id", async (req, res) => {
+  const role = req.body?.role;
+  if (!ROLES.includes(role)) return err(res, "Unknown role", 422);
+  // Nobody can remove their own admin role, so there is always at least one admin
+  if (req.params.id === req.user.id) return err(res, "You cannot change your own role. Ask another administrator.", 422);
+  try {
+    const { error } = await supabase.from("user_roles").upsert(
+      { user_id: req.params.id, role, updated_at: new Date().toISOString(), updated_by: req.user.id },
+      { onConflict: "user_id" }
+    );
+    if (error) return dbErr(res, error);
+    roleCache.delete(req.params.id);
+    ok(res, { id: req.params.id, role });
+  } catch (e) { err(res, e.message); }
+});
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Standard JSON response */
@@ -136,6 +237,25 @@ const err = (res, msg, status = 500) => res.status(status).json({ success: false
 function dbErr(res, error, fallback = "Database error") {
   console.error("[DB]", error);
   return err(res, error?.message || fallback, 400);
+}
+
+/** Reads a number: blank or invalid becomes null, and 0 stays 0 */
+function num(v) {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** True when projects.deleted_at has not been added yet (migrations/2026-12-24_project_deletion.sql) */
+const deletionNotSetUp = (error) => ["42703", "PGRST204"].includes(error?.code);
+
+/** Ids of deleted projects, so that lists can leave them and their records out */
+async function deletedProjectIds() {
+  const { data, error } = await supabase.from("projects").select("id").not("deleted_at", "is", null);
+  if (error) {
+    if (deletionNotSetUp(error)) return new Set(); // nothing can have been deleted yet
+    throw new Error(error.message);
+  }
+  return new Set(data.map((p) => p.id));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -165,7 +285,8 @@ app.get("/api/projects", async (req, res) => {
 
     const { data, error } = await query;
     if (error) return dbErr(res, error);
-    ok(res, data);
+    const deleted = await deletedProjectIds();
+    ok(res, data.filter((p) => !deleted.has(p.id)));
   } catch (e) {
     err(res, e.message);
   }
@@ -335,7 +456,7 @@ app.get("/api/projects/:id", async (req, res) => {
       .single();
 
     if (error) return dbErr(res, error);
-    if (!project) return err(res, "Project not found", 404);
+    if (!project || project.deleted_at) return err(res, "Project not found", 404);
 
     // ✏️ CHANGE 4: fetch project-level documents separately
     // (attachments where project_id matches and activity_id is null)
@@ -359,10 +480,12 @@ app.get("/api/projects/:id", async (req, res) => {
  * Update project fields (partial update).
  */
 app.patch("/api/projects/:id", async (req, res) => {
+  // Deleting has its own route, for administrators only
+  const { deleted_at, deleted_by, ...changes } = req.body || {};
   try {
     const { data, error } = await supabase
       .from("projects")
-      .update(req.body)
+      .update(changes)
       .eq("id", req.params.id)
       .select()
       .single();
@@ -375,18 +498,20 @@ app.patch("/api/projects/:id", async (req, res) => {
 
 /**
  * DELETE /api/projects/:id
- * Soft-delete by setting status to 'closed'.
+ * Hides the project from the system but keeps its records. Its status is left alone,
+ * because "closed" means a project that has finished.
  */
 app.delete("/api/projects/:id", async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("projects")
-      .update({ status: "closed" })
+      .update({ deleted_at: new Date().toISOString(), deleted_by: req.user?.id || null })
       .eq("id", req.params.id)
       .select()
       .single();
+    if (deletionNotSetUp(error)) return err(res, "Deleting is not set up yet. Run migrations/2026-12-24_project_deletion.sql in Supabase first.", 503);
     if (error) return dbErr(res, error);
-    ok(res, { message: "Project closed", project: data });
+    ok(res, { message: "Project deleted", project: data });
   } catch (e) {
     err(res, e.message);
   }
@@ -980,8 +1105,8 @@ function mapKoboToIndicatorData(submission, fallbackIndicatorId = null, fallback
     period_start:      periodDate.toISOString().slice(0, 10),
     period_end:        new Date(periodDate.getFullYear(), periodDate.getMonth() + 1, 0)
                          .toISOString().slice(0, 10),
-    target_value:      parseFloat(submission["monitoring/target_value"]) || null,
-    actual_value:      parseFloat(submission["monitoring/actual_value"]) || null,
+    target_value:      num(submission["monitoring/target_value"]),
+    actual_value:      num(submission["monitoring/actual_value"]),
     disaggregated_data: {
       female: parseInt(submission["monitoring/female_count"]) || 0,
       male:   parseInt(submission["monitoring/male_count"])   || 0,
@@ -1007,8 +1132,9 @@ cron.schedule("0 2 * * *", async () => {
 
   if (!projects?.length) { console.log("[Cron] No active projects to sync."); return; }
 
+  const deleted = await deletedProjectIds();
   for (const p of projects) {
-    if (!p.kobo_asset_uid) continue;
+    if (!p.kobo_asset_uid || deleted.has(p.id)) continue;
     console.log(`[Cron] Syncing project ${p.code}…`);
     const { data: log } = await supabase
       .from("kobo_sync_log")
@@ -1106,7 +1232,8 @@ app.get("/api/evaluations", async (req, res) => {
     if (req.query.project_id) q = q.eq("project_id", req.query.project_id);
     const { data, error } = await q;
     if (error) return dbErr(res, error);
-    ok(res, data);
+    const deleted = await deletedProjectIds();
+    ok(res, (data || []).filter((row) => !deleted.has(row.project_id)));
   } catch (e) { err(res, e.message); }
 });
 
@@ -1159,7 +1286,8 @@ app.get("/api/learning", async (req, res) => {
     if (req.query.project_id) q = q.eq("project_id", req.query.project_id);
     const { data, error } = await q;
     if (error) return dbErr(res, error);
-    ok(res, data);
+    const deleted = await deletedProjectIds();
+    ok(res, (data || []).filter((row) => !deleted.has(row.project_id)));
   } catch (e) { err(res, e.message); }
 });
 
@@ -1199,7 +1327,8 @@ app.get("/api/dissemination", async (req, res) => {
     if (req.query.project_id) q = q.eq("project_id", req.query.project_id);
     const { data, error } = await q;
     if (error) return dbErr(res, error);
-    ok(res, data);
+    const deleted = await deletedProjectIds();
+    ok(res, (data || []).filter((row) => !deleted.has(row.project_id)));
   } catch (e) { err(res, e.message); }
 });
 

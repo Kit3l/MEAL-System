@@ -7,7 +7,7 @@
 <title>DLCI MEAL System: Dashboard</title>
 <script>
 // Password reset links that open the app are handed to the login page, which has the new-password form
-if (/type=recovery|error_code=/.test(location.hash)) location.replace('login.html' + location.hash);
+if (/type=(recovery|invite)|error_code=/.test(location.hash)) location.replace('login.html' + location.hash);
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -126,6 +126,11 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
 .proj-title-cell:hover { color: var(--orange-dark); }
 .proj-table td:has(> .mini-bar-wrap) { white-space: nowrap; }
 .mini-bar-wrap { width: 70px; height: 5px; background: var(--border); border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 7px; }
+/* Shown only to roles that can use them. The API enforces the same rules. */
+body:not([data-role="admin"]) .needs-admin,
+body:not([data-role="admin"]):not([data-role="me_officer"]):not([data-role="project_manager"]) .needs-edit,
+body:not([data-role="admin"]):not([data-role="me_officer"]):not([data-role="project_manager"]):not([data-role="field_officer"]) .needs-submit { display: none !important; }
+.field-input:disabled { background: var(--border); color: var(--text-secondary); cursor: not-allowed; }
 [id$="-icon"]:empty, [id*="-upload-icon-"]:empty { display: none; }
 .mini-bar-fill { display: block; height: 100%; border-radius: 3px; }
 
@@ -403,11 +408,11 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
       <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Projects
       <span style="margin-left:auto;font-size:12px;font-weight:700;font-family:var(--font-head);" id="project-count-badge">—</span>
     </button>
-    <div class="nav-section">Data Entry</div>
-    <button class="nav-item" onclick="showView('entry');goToStep(0)">
+    <div class="nav-section needs-edit">Data Entry</div>
+    <button class="needs-edit nav-item" onclick="showView('entry');goToStep(0)">
       <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New Project Entry
     </button>
-    <button class="nav-item" onclick="showView('kobo')">
+    <button class="needs-edit nav-item" onclick="showView('kobo')">
       <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>KoboToolbox Sync
     </button>
     <div class="nav-section">Analysis</div>
@@ -416,6 +421,10 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     </button>
     <button class="nav-item" onclick="showView('evaluations')">
       <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Evaluation Plan
+    </button>
+    <div class="nav-section needs-admin">Administration</div>
+    <button class="needs-admin nav-item" onclick="showView('people')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>People
     </button>
   </nav>
   <div class="sidebar-footer">
@@ -439,7 +448,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     </div>
     <div class="topbar-right">
       <div class="api-indicator"><div class="api-dot" id="api-dot"></div><span id="api-status-text">Connecting…</span></div>
-      <button class="btn btn-ghost btn-sm" onclick="saveDraft()">Save Draft</button>
+      <button class="needs-edit btn btn-ghost btn-sm" onclick="saveDraft()">Save Draft</button>
       <div class="avatar" id="user-avatar" title="Your account" onclick="signOut()">DL</div>
       <button class="btn btn-ghost btn-sm" onclick="signOut()" title="Log out of the DLCI MEAL system" style="display:inline-flex;align-items:center;gap:6px;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -457,7 +466,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <div class="page-title">DLCI Programme Dashboard</div>
           <div class="page-subtitle">A live view of DLCI projects, achievements and risks</div>
         </div>
-        <button class="btn btn-primary" onclick="showView('entry');goToStep(0)">+ Register Project</button>
+        <button class="needs-edit btn btn-primary" onclick="showView('entry');goToStep(0)">+ Register Project</button>
       </div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-label">Active Projects</div><div class="stat-value" id="dash-active">—</div><div class="stat-delta" id="dash-active-d">Loading…</div></div>
@@ -481,7 +490,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     <div class="view" id="view-projects">
       <div class="page-header">
         <div><div class="page-title">All DLCI Projects</div></div>
-        <button class="btn btn-primary" onclick="showView('entry');goToStep(0)">+ New Project</button>
+        <button class="needs-edit btn btn-primary" onclick="showView('entry');goToStep(0)">+ New Project</button>
       </div>
       <div class="card">
         <table class="proj-table">
@@ -508,7 +517,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
           <button class="btn btn-yellow" onclick="exportPDF()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Export PDF
           </button>
-          <button class="btn btn-primary" onclick="openEditPanel()">
+          <button class="needs-submit btn btn-primary" onclick="openEditPanel()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Project
           </button>
           <button class="btn btn-ghost" onclick="showView('projects')">Back</button>
@@ -741,7 +750,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
         <div class="footer-info" id="footer-info">Step 1 of 6: Project Profile</div>
         <div class="footer-actions">
           <button class="btn btn-ghost" id="btn-back" style="display:none;" onclick="goToStep(currentStep-1)">Back</button>
-          <button class="btn btn-ghost" onclick="saveDraft()">Save Draft</button>
+          <button class="needs-edit btn btn-ghost" onclick="saveDraft()">Save Draft</button>
           <button class="btn btn-primary" id="btn-next" onclick="goToStep(currentStep+1)">Continue</button>
           <button class="btn btn-primary" id="btn-submit" style="display:none;" onclick="submitProject()"><span id="submit-icon"></span> <span id="submit-label">Submit to DLCI Database</span></button>
         </div>
@@ -786,7 +795,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
             <div><div class="card-title">Lessons Learned</div><div class="card-subtitle">Insights, adaptations, and reflections from DLCI programme implementation</div></div>
             <div style="margin-left:auto;display:flex;gap:8px;">
               <select class="field-select" id="learning-proj-filter" onchange="loadLearningEntries()" style="width:200px;font-size:12px;padding:7px 30px 7px 10px;"><option value="">All Projects</option></select>
-              <button class="btn btn-primary btn-sm" onclick="openLearningModal()">+ Add Entry</button>
+              <button class="needs-edit btn btn-primary btn-sm" onclick="openLearningModal()">+ Add Entry</button>
             </div>
           </div>
           <div id="learning-list"><div style="text-align:center;padding:28px;color:var(--text-muted);font-size:13px;">Loading learning entries…</div></div>
@@ -798,7 +807,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
             <div><div class="card-title">Dissemination Plan</div><div class="card-subtitle">Knowledge products, audiences, and dissemination schedule</div></div>
             <div style="margin-left:auto;display:flex;gap:8px;">
               <select class="field-select" id="dissem-proj-filter" onchange="loadDisseminationPlans()" style="width:200px;font-size:12px;padding:7px 30px 7px 10px;"><option value="">All Projects</option></select>
-              <button class="btn btn-primary btn-sm" onclick="openDissemModal()">+ Add Plan</button>
+              <button class="needs-edit btn btn-primary btn-sm" onclick="openDissemModal()">+ Add Plan</button>
             </div>
           </div>
           <div id="dissem-list"><div style="text-align:center;padding:28px;color:var(--text-muted);font-size:13px;">Loading dissemination plans…</div></div>
@@ -807,13 +816,40 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
     </div>
 
     <!-- ══ EVALUATIONS ══ -->
+    <div class="view" id="view-people">
+      <div class="page-header">
+        <div>
+          <div class="page-title">People</div>
+          <div class="page-subtitle">Choose what each person can do. New accounts can only view until you give them a role.</div>
+        </div>
+      </div>
+      <div class="card">
+        <table class="proj-table">
+          <thead><tr><th>Email</th><th>Last signed in</th><th>Role</th></tr></thead>
+          <tbody id="people-body"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">What each role can do</div>
+        <table class="proj-table">
+          <tbody>
+            <tr><td><strong>Admin</strong></td><td>Everything, including deleting projects and managing people</td></tr>
+            <tr><td><strong>M&amp;E officer</strong></td><td>Add and edit everything, but not delete projects</td></tr>
+            <tr><td><strong>Project manager</strong></td><td>Add and edit everything, but not delete projects</td></tr>
+            <tr><td><strong>Field officer</strong></td><td>View, and update actuals and achievement status</td></tr>
+            <tr><td><strong>Viewer</strong></td><td>View and export</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="view" id="view-evaluations">
       <div class="page-header">
         <div>
           <div class="page-title">Evaluation Plan</div>
           <div class="page-subtitle">Baseline, midline, end-line, and impact evaluation scheduling across all DLCI projects</div>
         </div>
-        <button class="btn btn-primary" onclick="openEvalModal()">+ Add Evaluation</button>
+        <button class="needs-edit btn btn-primary" onclick="openEvalModal()">+ Add Evaluation</button>
       </div>
       <div class="card">
         <div class="card-header">
@@ -842,11 +878,11 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text-p
   <div class="edit-panel-tabs">
     <button class="ep-tab active" onclick="switchEpTab(0)">Update Actuals</button>
     <button class="ep-tab" onclick="switchEpTab(1)">Achievements</button>
-    <button class="ep-tab" onclick="switchEpTab(2)">Edit Activity</button>
-    <button class="ep-tab" onclick="switchEpTab(3)">Add Activity</button>
-    <button class="ep-tab" onclick="switchEpTab(4)">Logframe</button>
-    <button class="ep-tab" onclick="switchEpTab(5)">PMP</button>
-    <button class="ep-tab" onclick="switchEpTab(6)">Documents</button>
+    <button class="needs-edit ep-tab" onclick="switchEpTab(2)">Edit Activity</button>
+    <button class="needs-edit ep-tab" onclick="switchEpTab(3)">Add Activity</button>
+    <button class="needs-edit ep-tab" onclick="switchEpTab(4)">Logframe</button>
+    <button class="needs-edit ep-tab" onclick="switchEpTab(5)">PMP</button>
+    <button class="needs-edit ep-tab" onclick="switchEpTab(6)">Documents</button>
   </div>
   <div class="edit-panel-body">
 
@@ -1185,6 +1221,17 @@ function safeUrl(v) {
   return !u || /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : esc('https://' + u);
 }
 
+// Reads a number box: blank becomes null (not recorded), and 0 stays 0
+function num(v, whole = false) {
+  const n = whole ? parseInt(v, 10) : parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+}
+// Achievement rate for display: null means there is nothing to measure yet, 0 is a real result
+function rateOf(v) { return v === null || v === undefined || v === '' ? null : Math.round(v); }
+function rateColour(r) {
+  return r === null ? 'var(--text-muted)' : r >= 80 ? 'var(--green)' : r >= 50 ? 'var(--amber)' : 'var(--red)';
+}
+
 // Turns stored values such as in_progress into "In progress"
 function label(v) {
   const s = String(v ?? '').replace(/_/g, ' ');
@@ -1201,8 +1248,55 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
   const initials = (user.email || 'DL').substring(0, 2).toUpperCase();
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-avatar').title = `Signed in as ${user.email}. Click to sign out`;
-  startInactivityTracking(); // begin 20-min inactivity countdown
+  startInactivityTracking(); // begin inactivity countdown
+  loadMyRole(user);
 })();
+
+// ── ROLES ──
+const ROLE_NAMES = { admin: 'Admin', me_officer: 'M&E officer', project_manager: 'Project manager', field_officer: 'Field officer', viewer: 'Viewer' };
+let myId = null;
+const isFieldOfficer = () => document.body.dataset.role === 'field_officer';
+
+// Buttons stay hidden until the role is known. If it cannot be read, the person can only view.
+async function loadMyRole(user) {
+  try {
+    const r = await apiGet('/api/me');
+    if (!r.success) throw new Error(r.error);
+    myId = r.data.id;
+    document.body.dataset.role = r.data.role;
+    document.getElementById('user-avatar').title = `Signed in as ${user.email} (${ROLE_NAMES[r.data.role]}). Click to sign out`;
+    if (!r.data.roles_ready) showToast('Roles are not set up yet, so everyone can only view.', 'error');
+  } catch (e) { showToast('Could not check your role, so you can only view. Reload to try again.', 'error'); }
+}
+
+async function loadPeople() {
+  const el = document.getElementById('people-body');
+  const message = m => `<tr><td colspan="3" style="text-align:center;padding:28px;color:var(--text-muted);">${esc(m)}</td></tr>`;
+  el.innerHTML = message('Loading people…');
+  try {
+    const r = await apiGet('/api/users');
+    if (!r.success) throw new Error(r.error);
+    el.innerHTML = r.data.map(u => `<tr>
+      <td>${esc(u.email || 'No email')}${u.id === myId ? ' (you)' : ''}</td>
+      <td>${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : 'Never'}</td>
+      <td>${u.id === myId ? esc(ROLE_NAMES[u.role]) : `<select class="field-select" aria-label="Role for ${esc(u.email)}" data-was="${esc(u.role)}" onchange="changeRole('${esc(u.id)}', this)">
+        ${Object.entries(ROLE_NAMES).map(([v, n]) => `<option value="${v}"${v === u.role ? ' selected' : ''}>${esc(n)}</option>`).join('')}
+      </select>`}</td></tr>`).join('');
+  } catch (e) { el.innerHTML = message('Could not load people: ' + e.message); }
+}
+
+async function changeRole(id, select) {
+  select.disabled = true;
+  try {
+    const r = await apiPatch('/api/users/' + id, { role: select.value });
+    if (!r.success) throw new Error(r.error);
+    select.dataset.was = select.value;
+    showToast('Role changed to ' + ROLE_NAMES[select.value] + '.', 'ok');
+  } catch (e) {
+    select.value = select.dataset.was; // put it back, so the page shows the truth
+    showToast('Role not changed: ' + e.message, 'error');
+  } finally { select.disabled = false; }
+}
 
 async function signOut() {
   await sb.auth.signOut();
@@ -1329,20 +1423,21 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  const navMap = { dashboard:0, projects:1, entry:2, kobo:3, learning:4, evaluations:5 };
+  const navMap = { dashboard:0, projects:1, entry:2, kobo:3, learning:4, evaluations:5, people:6 };
   // Only highlight a nav item when the view maps to one. Views like 'detail'
   // have no sidebar entry, so nothing should be highlighted (previously this
   // incorrectly fell back to highlighting Dashboard).
   if (navMap[name] !== undefined) {
     document.querySelectorAll('.nav-item')[navMap[name]]?.classList.add('active');
   }
-  const titleMap = { dashboard:'Dashboard', projects:'Projects', entry:'New Project Entry', kobo:'KoboToolbox Sync', detail:'Project Detail', learning:'Learning & Dissemination', evaluations:'Evaluation Plan' };
+  const titleMap = { dashboard:'Dashboard', projects:'Projects', entry:'New Project Entry', kobo:'KoboToolbox Sync', detail:'Project Detail', learning:'Learning & Dissemination', evaluations:'Evaluation Plan', people:'People' };
   document.getElementById('breadcrumb-root').textContent = titleMap[name] || name;
   if (name === 'dashboard')   loadDashboard();
   if (name === 'projects')    loadProjectsTable();
   if (name === 'kobo')        loadKoboProjects();
   if (name === 'learning')    initLearningView();
   if (name === 'evaluations') initEvaluationsView();
+  if (name === 'people')      loadPeople();
   if (name === 'entry')       setTimeout(maybeOfferDraftRestore, 150);
 }
 
@@ -1569,10 +1664,10 @@ function renderActivities() {
 
 function calcActPct(id) {
   const t = parseFloat(document.getElementById('act-tgt-' + id)?.value) || 0;
-  const a = parseFloat(document.getElementById('act-actual-' + id)?.value) || 0;
+  const a = num(document.getElementById('act-actual-' + id)?.value);
   const pctV = document.getElementById('act-pct-val-' + id);
   const pctB = document.getElementById('act-pct-bar-' + id);
-  if (!t) { pctV.textContent = '—'; pctB.style.width = '0%'; return; }
+  if (!t || a === null) { pctV.textContent = '—'; pctV.style.color = ''; pctB.style.width = '0%'; return; }
   const p = Math.round((a / t) * 100);
   pctV.textContent = p + '%'; pctB.style.width = Math.min(p, 100) + '%';
   const c = p >= 80 ? 'var(--green)' : p >= 50 ? 'var(--amber)' : 'var(--red)';
@@ -1799,25 +1894,25 @@ async function submitProject() {
     country:      document.getElementById('proj-country')?.value,
     county_region: document.getElementById('proj-county')?.value,
     sub_county:   document.getElementById('proj-sub')?.value,
-    beneficiaries_total:  parseInt(document.getElementById('proj-ben')?.value) || null,
-    beneficiaries_female: parseInt(document.getElementById('proj-ben-f')?.value) || null,
-    beneficiaries_male:   parseInt(document.getElementById('proj-ben-m')?.value) || null,
+    beneficiaries_total:  num(document.getElementById('proj-ben')?.value, true),
+    beneficiaries_female: num(document.getElementById('proj-ben-f')?.value, true),
+    beneficiaries_male:   num(document.getElementById('proj-ben-m')?.value, true),
     project_manager:  document.getElementById('proj-pm')?.value,
     pm_email:         document.getElementById('proj-pm-email')?.value,
     me_officer:       document.getElementById('proj-meo')?.value,
     me_officer_email: document.getElementById('proj-meo-email')?.value,
-    budget_usd:       parseFloat(document.getElementById('proj-budget')?.value) || null,
+    budget_usd:       num(document.getElementById('proj-budget')?.value),
     reporting_period: toFrequencyEnum(document.getElementById('proj-rperiod')?.value), // mapped to frequency_type enum
     indicators: activities.map(act => ({
       name:                act._name,
       result_level:        act._level    || 'output',
       unit_of_measurement: act._unit     || 'Number',
       data_source:         act._src,
-      baseline_value:      parseFloat(act._base)   || null,
-      overall_target:      parseFloat(act._tgt)    || null,
-      overall_actual:      parseFloat(act._actual) || null,
-      budget_allocation:   parseFloat(act._budget) || null,
-      actual_spend:        parseFloat(act._spend)  || null,
+      baseline_value:      num(act._base),
+      overall_target:      num(act._tgt),
+      overall_actual:      num(act._actual),
+      budget_allocation:   num(act._budget),
+      actual_spend:        num(act._spend),
       impact:              act._impact,
       collection_responsible: act._resp,
       analysis_method:     act._analysis,
@@ -1909,11 +2004,11 @@ async function loadDashboard() {
     const projects = r.data || [];
     const active   = projects.filter(p => p.status === 'active').length;
     const totalBen = projects.reduce((s,p) => s+(p.beneficiaries_total||0), 0);
-    const rates    = projects.filter(p => p.avg_achievement_rate).map(p => p.avg_achievement_rate);
-    const avgRate  = rates.length ? Math.round(rates.reduce((a,b)=>a+b,0)/rates.length) : 0;
+    const rates    = projects.map(p => p.avg_achievement_rate).filter(r => r !== null && r !== undefined);
+    const avgRate  = rates.length ? Math.round(rates.reduce((a,b)=>a+b,0)/rates.length) : null;
     const highRisks = projects.reduce((s,p) => s+(p.high_risks||0), 0);
     document.getElementById('dash-active').textContent        = active;
-    document.getElementById('dash-achievement').textContent   = avgRate ? avgRate+'%' : '—';
+    document.getElementById('dash-achievement').textContent   = avgRate !== null ? avgRate+'%' : '—';
     document.getElementById('dash-beneficiaries').textContent = totalBen.toLocaleString();
     document.getElementById('dash-risks').textContent         = highRisks;
     document.getElementById('dash-active-d').textContent      = projects.length+' total DLCI projects';
@@ -1937,8 +2032,8 @@ async function loadProjectsTable() {
 }
 
 function renderProjectRow(p, isDashboard) {
-  const rate  = p.avg_achievement_rate ? Math.round(p.avg_achievement_rate) : null;
-  const color = !rate ? 'var(--text-muted)' : rate >= 80 ? 'var(--green)' : rate >= 50 ? 'var(--amber)' : 'var(--red)';
+  const rate  = rateOf(p.avg_achievement_rate);
+  const color = rateColour(rate);
   const statusBadge = {
     active:   '<span class="badge badge-green">Active</span>',
     planning: '<span class="badge badge-blue">Planning</span>',
@@ -1948,15 +2043,15 @@ function renderProjectRow(p, isDashboard) {
   if (isDashboard) return `<tr>
     <td><div class="proj-title-cell" onclick="viewProject('${p.id}')">${esc(p.title||'—')}</div><div style="font-size:11px;color:var(--text-muted);margin-top:1px;font-family:monospace;">${esc(p.code||'')}</div></td>
     <td>${esc(p.thematic_area||'—')}</td><td>${esc(p.country||'—')}</td><td>${statusBadge}</td>
-    <td><span class="mini-bar-wrap"><span class="mini-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${color}"></span></span><span style="font-size:12px;color:${color};font-weight:700;font-family:var(--font-head);">${rate?rate+'%':'—'}</span></td>
+    <td><span class="mini-bar-wrap"><span class="mini-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${color}"></span></span><span style="font-size:12px;color:${color};font-weight:700;font-family:var(--font-head);">${rate!==null?rate+'%':'—'}</span></td>
     <td style="font-size:12px;">${p.milestone_count||0}</td><td style="font-size:12px;">${p.risk_count||0}</td></tr>`;
   return `<tr>
     <td><div class="proj-title-cell" onclick="viewProject('${p.id}')">${esc(p.title||'—')}</div><div style="font-size:11px;color:var(--text-muted);margin-top:1px;font-family:monospace;">${esc(p.code||'')}</div></td>
     <td>${esc(p.thematic_area||'—')}</td><td>${esc(p.country||'—')}</td><td>${statusBadge}</td>
-    <td><span class="mini-bar-wrap"><span class="mini-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${color}"></span></span><span style="font-size:12px;color:${color};font-weight:700;font-family:var(--font-head);">${rate?rate+'%':'—'}</span></td>
+    <td><span class="mini-bar-wrap"><span class="mini-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${color}"></span></span><span style="font-size:12px;color:${color};font-weight:700;font-family:var(--font-head);">${rate!==null?rate+'%':'—'}</span></td>
     <td><div style="display:flex;gap:6px;">
       <button class="btn btn-ghost btn-sm" onclick="viewProject('${p.id}')">View</button>
-      <button class="btn btn-danger btn-sm" data-title="${esc(p.title)}" onclick="openDeleteModal('${p.id}', this.dataset.title)">Delete</button>
+      <button class="needs-admin btn btn-danger btn-sm" data-title="${esc(p.title)}" onclick="openDeleteModal('${p.id}', this.dataset.title)">Delete</button>
     </div></td></tr>`;
 }
 
@@ -1986,24 +2081,26 @@ async function viewProject(id) {
       <div class="meta-item"><div class="meta-label">Total Beneficiaries</div><div class="meta-value">${p.beneficiaries_total?Number(p.beneficiaries_total).toLocaleString():'—'}${p.beneficiaries_female?' (F: '+p.beneficiaries_female.toLocaleString()+')':''}</div></div>`;
 
     const inds = p.indicators||[];
-    const rate = inds.length ? Math.round(inds.reduce((s,i)=>s+(i.achievement_rate||0),0)/inds.length) : null;
-    const rateColor = !rate?'var(--text-muted)':rate>=80?'var(--green)':rate>=50?'var(--amber)':'var(--red)';
+    // Average only activities that have a result, as the dashboard does
+    const measured = inds.map(i => i.achievement_rate).filter(r => r !== null && r !== undefined);
+    const rate = measured.length ? Math.round(measured.reduce((s,r)=>s+r,0)/measured.length) : null;
+    const rateColor = rateColour(rate);
     document.getElementById('detail-achievement-strip').innerHTML = `
       <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
-        <div><div style="font-family:var(--font-head);font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Avg. Achievement Rate</div><div style="font-family:var(--font-head);font-size:36px;font-weight:900;color:${rateColor};">${rate?rate+'%':'—'}</div></div>
+        <div><div style="font-family:var(--font-head);font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Avg. Achievement Rate</div><div style="font-family:var(--font-head);font-size:36px;font-weight:900;color:${rateColor};">${rate!==null?rate+'%':'—'}</div></div>
         <div style="flex:1;min-width:200px;"><div class="pct-bar-wrap" style="height:12px;background:var(--border);border-radius:6px;"><div class="pct-bar-fill" style="width:${Math.min(rate||0,100)}%;background:${rateColor};height:100%;border-radius:6px;"></div></div></div>
         <div style="display:flex;gap:20px;font-size:12px;">
-          <div style="text-align:center;"><div style="font-family:var(--font-head);font-weight:900;color:var(--green);font-size:20px;">${inds.filter(i=>(i.achievement_rate||0)>=80).length}</div><div style="color:var(--text-muted);font-family:var(--font-head);font-size:12px;">On Track</div></div>
-          <div style="text-align:center;"><div style="font-family:var(--font-head);font-weight:900;color:var(--amber);font-size:20px;">${inds.filter(i=>(i.achievement_rate||0)>=50&&(i.achievement_rate||0)<80).length}</div><div style="color:var(--text-muted);font-family:var(--font-head);font-size:12px;">At Risk</div></div>
-          <div style="text-align:center;"><div style="font-family:var(--font-head);font-weight:900;color:var(--red);font-size:20px;">${inds.filter(i=>(i.achievement_rate||0)<50&&i.achievement_rate!==null).length}</div><div style="color:var(--text-muted);font-family:var(--font-head);font-size:12px;">Off Track</div></div>
+          <div style="text-align:center;"><div style="font-family:var(--font-head);font-weight:900;color:var(--green);font-size:20px;">${measured.filter(r=>r>=80).length}</div><div style="color:var(--text-muted);font-family:var(--font-head);font-size:12px;">On Track</div></div>
+          <div style="text-align:center;"><div style="font-family:var(--font-head);font-weight:900;color:var(--amber);font-size:20px;">${measured.filter(r=>r>=50&&r<80).length}</div><div style="color:var(--text-muted);font-family:var(--font-head);font-size:12px;">At Risk</div></div>
+          <div style="text-align:center;"><div style="font-family:var(--font-head);font-weight:900;color:var(--red);font-size:20px;">${measured.filter(r=>r<50).length}</div><div style="color:var(--text-muted);font-family:var(--font-head);font-size:12px;">Off Track</div></div>
         </div>
       </div>`;
 
     document.getElementById('detail-indicators').innerHTML = inds.length ? inds.map(ind => {
-      const r2 = ind.achievement_rate ? Math.round(ind.achievement_rate) : null;
-      const c  = !r2?'var(--text-muted)':r2>=80?'var(--green)':r2>=50?'var(--amber)':'var(--red)';
-      const tl = !r2?'':r2>=80?'<span class="badge badge-green" style="float:right">On Track</span>':r2>=50?'<span class="badge badge-yellow" style="float:right">At Risk</span>':'<span class="badge badge-maroon" style="float:right">Off Track</span>';
-      return `<div class="ind-item"><div class="ind-name">${esc(ind.name||'—')} ${tl}</div><div class="ind-stats"><div><span class="ind-stat-val">${esc(ind.baseline_value??'—')}</span>Baseline</div><div><span class="ind-stat-val">${esc(ind.overall_target??'—')}</span>Target</div><div><span class="ind-stat-val" style="color:${c}">${esc(ind.overall_actual??'—')}</span>Actual</div><div><span class="ind-stat-val" style="color:${c}">${r2?r2+'%':'—'}</span>Achievement</div><div><span class="ind-stat-val" style="font-size:11px;color:var(--text-muted)">${esc(ind.unit_of_measurement||'')}</span>Unit</div></div><div class="pct-bar-wrap"><div class="pct-bar-fill" style="width:${Math.min(r2||0,100)}%;background:${c};"></div></div></div>`;
+      const r2 = rateOf(ind.achievement_rate);
+      const c  = rateColour(r2);
+      const tl = r2===null?'':r2>=80?'<span class="badge badge-green" style="float:right">On Track</span>':r2>=50?'<span class="badge badge-yellow" style="float:right">At Risk</span>':'<span class="badge badge-maroon" style="float:right">Off Track</span>';
+      return `<div class="ind-item"><div class="ind-name">${esc(ind.name||'—')} ${tl}</div><div class="ind-stats"><div><span class="ind-stat-val">${esc(ind.baseline_value??'—')}</span>Baseline</div><div><span class="ind-stat-val">${esc(ind.overall_target??'—')}</span>Target</div><div><span class="ind-stat-val" style="color:${c}">${esc(ind.overall_actual??'—')}</span>Actual</div><div><span class="ind-stat-val" style="color:${c}">${r2!==null?r2+'%':'—'}</span>Achievement</div><div><span class="ind-stat-val" style="font-size:11px;color:var(--text-muted)">${esc(ind.unit_of_measurement||'')}</span>Unit</div></div><div class="pct-bar-wrap"><div class="pct-bar-fill" style="width:${Math.min(r2||0,100)}%;background:${c};"></div></div></div>`;
     }).join('') : '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No activities recorded yet.</div>';
 
     const ms = p.milestones||[];
@@ -2036,7 +2133,7 @@ function renderDetailDocuments(docs) {
       ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
       </a>` : ''}
-      <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteProjectDocument('${d.id}')" aria-label="Delete">✕</button>
+      <button class="needs-edit btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteProjectDocument('${d.id}')" aria-label="Delete">✕</button>
     </div>`).join('');
 }
 
@@ -2090,8 +2187,8 @@ function renderEpIndicators(indicators) {
   const el = document.getElementById('ep-indicators-list');
   if (!indicators.length) { el.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-muted);font-size:13px;">No activities recorded yet for this project.</div>'; return; }
   el.innerHTML = indicators.map((ind) => {
-    const pct = ind.overall_target ? Math.round(((ind.overall_actual || 0) / ind.overall_target) * 100) : null;
-    const c = !pct ? 'var(--text-muted)' : pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--red)';
+    const pct = ind.overall_target && ind.overall_actual !== null ? Math.round((ind.overall_actual / ind.overall_target) * 100) : null;
+    const c = rateColour(pct);
     return `<div class="edit-ind-card">
       <div class="edit-ind-name">${esc(ind.name || '—')}</div>
       <div class="edit-ind-meta">
@@ -2100,13 +2197,13 @@ function renderEpIndicators(indicators) {
         ${ind.data_source ? `<span>${esc(ind.data_source)}</span>` : ''}
       </div>
       <div class="form-grid form-grid-3" style="gap:10px;margin-bottom:10px;">
-        <div class="field"><label class="field-label">Baseline</label><input type="number" class="field-input" id="ep-ind-base-${ind.id}" value="${esc(ind.baseline_value ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;"></div>
-        <div class="field"><label class="field-label">Target</label><input type="number" class="field-input" id="ep-ind-tgt-${ind.id}" value="${esc(ind.overall_target ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
+        <div class="field"><label class="field-label">Baseline</label><input type="number" class="field-input" id="ep-ind-base-${ind.id}"${isFieldOfficer() ? ' disabled' : ''} value="${esc(ind.baseline_value ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;"></div>
+        <div class="field"><label class="field-label">Target</label><input type="number" class="field-input" id="ep-ind-tgt-${ind.id}"${isFieldOfficer() ? ' disabled' : ''} value="${esc(ind.overall_target ?? '')}" placeholder="—" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
         <div class="field"><label class="field-label" style="color:var(--green);">Actual</label><input type="number" class="field-input" id="ep-ind-actual-${ind.id}" value="${esc(ind.overall_actual ?? '')}" placeholder="Enter actual" style="font-size:13px;padding:8px 11px;" oninput="updateEpPct('${ind.id}')"></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;"><div id="ep-pct-bar-${ind.id}" style="height:100%;border-radius:3px;width:${Math.min(pct||0,100)}%;background:${c};transition:width 0.3s,background 0.3s;"></div></div>
-        <span id="ep-pct-val-${ind.id}" style="font-family:var(--font-head);font-size:13px;font-weight:800;color:${c};min-width:40px;text-align:right;">${pct ? pct + '%' : '—'}</span>
+        <span id="ep-pct-val-${ind.id}" style="font-family:var(--font-head);font-size:13px;font-weight:800;color:${c};min-width:40px;text-align:right;">${pct !== null ? pct + '%' : '—'}</span>
       </div>
     </div>`;
   }).join('');
@@ -2114,10 +2211,11 @@ function renderEpIndicators(indicators) {
 
 function updateEpPct(indId) {
   const tgt = parseFloat(document.getElementById('ep-ind-tgt-' + indId)?.value) || 0;
-  const act = parseFloat(document.getElementById('ep-ind-actual-' + indId)?.value) || 0;
+  const act = num(document.getElementById('ep-ind-actual-' + indId)?.value);
   const bar = document.getElementById('ep-pct-bar-' + indId);
   const val = document.getElementById('ep-pct-val-' + indId);
-  if (!tgt || !bar || !val) return;
+  if (!bar || !val) return;
+  if (!tgt || act === null) { val.textContent = '—'; val.style.color = 'var(--text-muted)'; bar.style.width = '0%'; return; }
   const p = Math.round((act / tgt) * 100);
   const c = p >= 80 ? 'var(--green)' : p >= 50 ? 'var(--amber)' : 'var(--red)';
   bar.style.width = Math.min(p, 100) + '%'; bar.style.background = c;
@@ -2139,7 +2237,7 @@ function renderEpMilestones(milestones) {
       <div class="form-grid" style="gap:10px;">
         <div class="field">
           <label class="field-label" style="color:var(--green);">Achievement Description</label>
-          <input type="text" class="field-input" id="ep-ms-title-${ms.id}" value="${esc(ms.title)}" placeholder="Achievement description" style="font-size:13px;padding:8px 11px;">
+          <input type="text" class="field-input" id="ep-ms-title-${ms.id}"${isFieldOfficer() ? ' disabled' : ''} value="${esc(ms.title)}" placeholder="Achievement description" style="font-size:13px;padding:8px 11px;">
         </div>
         <div class="form-grid form-grid-2" style="gap:10px;">
           <div class="field">
@@ -2150,7 +2248,7 @@ function renderEpMilestones(milestones) {
           </div>
           <div class="field">
             <label class="field-label">Responsible</label>
-            <input type="text" class="field-input" id="ep-ms-resp-${ms.id}" value="${esc(ms.responsible)}" placeholder="Responsible person" style="font-size:13px;padding:8px 11px;">
+            <input type="text" class="field-input" id="ep-ms-resp-${ms.id}"${isFieldOfficer() ? ' disabled' : ''} value="${esc(ms.responsible)}" placeholder="Responsible person" style="font-size:13px;padding:8px 11px;">
           </div>
         </div>
       </div>
@@ -2188,10 +2286,10 @@ function loadActivityForEdit() {
 
 function calcEpEaPct() {
   const t = parseFloat(document.getElementById('ep-ea-tgt')?.value) || 0;
-  const a = parseFloat(document.getElementById('ep-ea-actual')?.value) || 0;
+  const a = num(document.getElementById('ep-ea-actual')?.value);
   const bar = document.getElementById('ep-ea-pct-bar');
   const val = document.getElementById('ep-ea-pct-val');
-  if (!t) { val.textContent = '—'; bar.style.width = '0%'; return; }
+  if (!t || a === null) { val.textContent = '—'; val.style.color = ''; bar.style.width = '0%'; return; }
   const p = Math.round((a / t) * 100);
   const c = p >= 80 ? 'var(--green)' : p >= 50 ? 'var(--amber)' : 'var(--red)';
   bar.style.width = Math.min(p, 100) + '%'; bar.style.background = c;
@@ -2369,9 +2467,9 @@ async function saveEditPanel() {
       if (!inds.length) { showToast('No indicators to update.', 'error'); return; }
       const updates = inds.map(ind => ({
         id:             ind.id,
-        baseline_value: parseFloat(document.getElementById('ep-ind-base-'   + ind.id)?.value) || null,
-        overall_target: parseFloat(document.getElementById('ep-ind-tgt-'    + ind.id)?.value) || null,
-        overall_actual: parseFloat(document.getElementById('ep-ind-actual-' + ind.id)?.value) || null,
+        baseline_value: num(document.getElementById('ep-ind-base-'   + ind.id)?.value),
+        overall_target: num(document.getElementById('ep-ind-tgt-'    + ind.id)?.value),
+        overall_actual: num(document.getElementById('ep-ind-actual-' + ind.id)?.value),
       }));
       const r = await apiPatch('/api/projects/' + currentProjectId + '/indicators', { updates });
       if (!r.success) throw new Error(r.error || 'Failed to save actuals');
@@ -2402,11 +2500,11 @@ async function saveEditPanel() {
         name,
         result_level:        document.getElementById('ep-ea-level')?.value  || 'output',
         unit_of_measurement: document.getElementById('ep-ea-unit')?.value   || 'Number',
-        budget_allocation:   parseFloat(document.getElementById('ep-ea-budget')?.value) || null,
+        budget_allocation:   num(document.getElementById('ep-ea-budget')?.value),
         data_source:         document.getElementById('ep-ea-src')?.value,
-        baseline_value:      parseFloat(document.getElementById('ep-ea-base')?.value)   || null,
-        overall_target:      parseFloat(document.getElementById('ep-ea-tgt')?.value)    || null,
-        overall_actual:      parseFloat(document.getElementById('ep-ea-actual')?.value) || null,
+        baseline_value:      num(document.getElementById('ep-ea-base')?.value),
+        overall_target:      num(document.getElementById('ep-ea-tgt')?.value),
+        overall_actual:      num(document.getElementById('ep-ea-actual')?.value),
         impact:              document.getElementById('ep-ea-impact')?.value,
       };
       const r = await apiPatch('/api/indicators/' + epEditingIndicatorId, payload);
@@ -2426,10 +2524,10 @@ async function saveEditPanel() {
         result_level:        document.getElementById('ep-act-level')?.value  || 'output',
         unit_of_measurement: document.getElementById('ep-act-unit')?.value   || 'Number',
         data_source:         document.getElementById('ep-act-src')?.value,
-        budget_allocation:   parseFloat(document.getElementById('ep-act-budget')?.value) || null,
-        baseline_value:      parseFloat(document.getElementById('ep-act-base')?.value)   || null,
-        overall_target:      parseFloat(document.getElementById('ep-act-tgt')?.value)    || null,
-        overall_actual:      parseFloat(document.getElementById('ep-act-actual')?.value) || null,
+        budget_allocation:   num(document.getElementById('ep-act-budget')?.value),
+        baseline_value:      num(document.getElementById('ep-act-base')?.value),
+        overall_target:      num(document.getElementById('ep-act-tgt')?.value),
+        overall_actual:      num(document.getElementById('ep-act-actual')?.value),
         impact:              document.getElementById('ep-act-impact')?.value,
         collection_frequency: 'semi_annual', // enum default — form has no frequency picker
         review_frequency:     'quarterly',   // enum default
@@ -2464,7 +2562,7 @@ async function saveEditPanel() {
 let projectToDelete = null;
 function openDeleteModal(id, title) {
   projectToDelete = id;
-  document.getElementById('delete-modal-sub').textContent = `"${title}" will be marked as deleted and hidden from the DLCI dashboard. The data remains in the database for audit purposes.`;
+  document.getElementById('delete-modal-sub').textContent = `"${title}" will disappear from the system, along with its activities, lessons and evaluations. The records stay in the database, so an administrator can bring it back. If the project has simply finished, keep it and use the Closed status instead.`;
   document.getElementById('delete-modal').classList.add('show');
 }
 function closeDeleteModal() { document.getElementById('delete-modal').classList.remove('show'); projectToDelete = null; }
@@ -2474,8 +2572,8 @@ async function confirmDelete() {
   btn.disabled = true;
   document.getElementById('delete-btn-label').innerHTML = '<span class="spinner"></span> Deleting…';
   try {
-    const r = await apiPatch('/api/projects/' + projectToDelete, { status: 'closed' });
-    if (r.success) { closeDeleteModal(); showToast('Project deleted successfully.', 'ok'); loadProjectsTable(); }
+    const r = await apiDelete('/api/projects/' + projectToDelete);
+    if (r.success) { closeDeleteModal(); showToast('Project deleted.', 'ok'); loadProjectsTable(); }
     else throw new Error(r.error||'Delete failed');
   } catch(e) { showToast('Error: '+e.message, 'error'); }
   finally { btn.disabled = false; document.getElementById('delete-btn-label').textContent = 'Delete Project'; }
@@ -2487,9 +2585,9 @@ function exportExcel() {
   if (!currentProjectData) return showToast('No project data loaded.', 'error');
   const p = currentProjectData;
   const wb = XLSX.utils.book_new();
-  const summary = [['DLCI MEAL System: Project Progress Report'],['Generated:',new Date().toLocaleDateString()],[],['FIELD','VALUE'],['Project Title',p.title],['Project Code',p.code],['Status',p.status],['Organisation',p.organisation],['Donor',p.donor||'—'],['Country',p.country],['Region',p.county_region||'—'],['Start Date',p.start_date],['End Date',p.end_date],['Reporting Period',fromFrequencyEnum(p.reporting_period)],['Total Beneficiaries',p.beneficiaries_total||0],['Female Beneficiaries',p.beneficiaries_female||0],['Male Beneficiaries',p.beneficiaries_male||0],['Budget (USD)',p.budget_usd||'—'],['Project Manager',p.project_manager||'—'],['M&E Officer',p.me_officer||'—']];
+  const summary = [['DLCI MEAL System: Project Progress Report'],['Generated:',new Date().toLocaleDateString()],[],['FIELD','VALUE'],['Project Title',p.title],['Project Code',p.code],['Status',p.status],['Organisation',p.organisation],['Donor',p.donor||'—'],['Country',p.country],['Region',p.county_region||'—'],['Start Date',p.start_date],['End Date',p.end_date],['Reporting Period',fromFrequencyEnum(p.reporting_period)],['Total Beneficiaries',p.beneficiaries_total||0],['Female Beneficiaries',p.beneficiaries_female||0],['Male Beneficiaries',p.beneficiaries_male||0],['Budget (USD)',p.budget_usd??'—'],['Project Manager',p.project_manager||'—'],['M&E Officer',p.me_officer||'—']];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'Summary');
-  const inds = (p.indicators||[]).map(i=>({ Indicator:i.name, Level:i.result_level, Unit:i.unit_of_measurement, Baseline:i.baseline_value, Target:i.overall_target, Actual:i.overall_actual, 'Achievement (%)':i.achievement_rate?Math.round(i.achievement_rate):null, Status:!i.achievement_rate?'No Data':i.achievement_rate>=80?'On Track':i.achievement_rate>=50?'At Risk':'Off Track', 'Data Source':i.data_source }));
+  const inds = (p.indicators||[]).map(i=>({ Indicator:i.name, Level:i.result_level, Unit:i.unit_of_measurement, Baseline:i.baseline_value, Target:i.overall_target, Actual:i.overall_actual, 'Achievement (%)':rateOf(i.achievement_rate), Status:rateOf(i.achievement_rate)===null?'No Data':i.achievement_rate>=80?'On Track':i.achievement_rate>=50?'At Risk':'Off Track', 'Data Source':i.data_source }));
   if (inds.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inds), 'Activities');
   const ms = (p.milestones||[]).map(m=>({ Achievement:m.title, 'Due Date':m.due_date, Status:m.status, Responsible:m.responsible }));
   if (ms.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ms), 'Achievements');
@@ -2562,7 +2660,7 @@ function exportPDF() {
   </div>
   <h2>Activities & Performance Indicators</h2>
   <table><thead><tr><th>Activity</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Achievement</th><th>Status</th></tr></thead><tbody>
-  ${(p.indicators||[]).map(i=>{const r=i.achievement_rate?Math.round(i.achievement_rate):null;const s=!r?'No Data':r>=80?'On Track':r>=50?'At Risk':'Off Track';const fc=!r?'#666':r>=80?'#006432':r>=50?'#8A6500':'#AA141E';return`<tr><td><strong>${esc(i.name||'—')}</strong></td><td>${esc(i.baseline_value??'—')}</td><td>${esc(i.overall_target??'—')}</td><td>${esc(i.overall_actual??'—')}</td><td>${r?r+'%':'—'}<div class="ach-bar"><div class="ach-fill" style="width:${Math.min(r||0,100)}%;background:${fc}"></div></div></td><td><span class="${!r?'':r>=80?'on-track':r>=50?'at-risk':'off-track'}">${s}</span></td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;color:#666;">No activities recorded</td></tr>'}
+  ${(p.indicators||[]).map(i=>{const r=rateOf(i.achievement_rate);const s=r===null?'No Data':r>=80?'On Track':r>=50?'At Risk':'Off Track';const fc=r===null?'#666':r>=80?'#006432':r>=50?'#8A6500':'#AA141E';return`<tr><td><strong>${esc(i.name||'—')}</strong></td><td>${esc(i.baseline_value??'—')}</td><td>${esc(i.overall_target??'—')}</td><td>${esc(i.overall_actual??'—')}</td><td>${r!==null?r+'%':'—'}<div class="ach-bar"><div class="ach-fill" style="width:${Math.min(r||0,100)}%;background:${fc}"></div></div></td><td><span class="${r===null?'':r>=80?'on-track':r>=50?'at-risk':'off-track'}">${s}</span></td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;color:#666;">No activities recorded</td></tr>'}
   </tbody></table>
   <h2>Achievements</h2>
   <table><thead><tr><th>Achievement</th><th>Due Date</th><th>Status</th><th>Responsible</th></tr></thead><tbody>
@@ -2818,7 +2916,7 @@ function renderLogframe() {
         <tbody>
           ${logframeRows.map(row => {
             const c = levelColors[row.level] || 'var(--text-muted)';
-            const pct = row.overall_target ? Math.round(((row.overall_actual||0)/row.overall_target)*100) : null;
+            const pct = row.overall_target && row.overall_actual !== null ? Math.round((row.overall_actual/row.overall_target)*100) : null;
             return `<tr>
               <td>
                 <select class="lf-select" id="lf-level-${row.id}" style="color:${c};font-weight:700;">
@@ -2861,9 +2959,9 @@ async function saveLogframeRow(rowId) {
     level:                document.getElementById('lf-level-' + rowId)?.value,
     description:          document.getElementById('lf-desc-'  + rowId)?.value,
     indicator:            document.getElementById('lf-ind-'   + rowId)?.value,
-    baseline_value:       parseFloat(document.getElementById('lf-base-' + rowId)?.value) || null,
-    overall_target:       parseFloat(document.getElementById('lf-tgt-'  + rowId)?.value) || null,
-    overall_actual:       parseFloat(document.getElementById('lf-act-'  + rowId)?.value) || null,
+    baseline_value:       num(document.getElementById('lf-base-' + rowId)?.value),
+    overall_target:       num(document.getElementById('lf-tgt-'  + rowId)?.value),
+    overall_actual:       num(document.getElementById('lf-act-'  + rowId)?.value),
     means_of_verification: document.getElementById('lf-mov-'  + rowId)?.value,
     assumptions:          document.getElementById('lf-assum-' + rowId)?.value,
   };
@@ -3002,7 +3100,7 @@ async function loadLearningEntries() {
         <div class="le-card-body">${esc(e.narrative||'')}</div>
         ${e.recommendation ? `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:12.5px;color:var(--text-secondary);margin-top:8px;"><strong style="color:var(--amber);font-family:var(--font-head);font-size:12px;">Recommendation</strong><br>${esc(e.recommendation)}</div>` : ''}
         <div style="margin-top:12px;display:flex;justify-content:flex-end;">
-          <button class="btn btn-danger btn-sm" onclick="deleteLearningEntry('${e.id}')">Delete</button>
+          <button class="needs-edit btn btn-danger btn-sm" onclick="deleteLearningEntry('${e.id}')">Delete</button>
         </div>
       </div>`).join('');
   } catch(e) { el.innerHTML = '<div style="color:var(--red);padding:20px;">Failed to load entries.</div>'; }
@@ -3080,7 +3178,7 @@ async function loadDisseminationPlans() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
           <span class="badge ${statusBadge[d.status]||'badge-blue'}">${esc(label(d.status||'planned'))}</span>
-          <button class="btn btn-danger btn-sm" onclick="deleteDissemPlan('${d.id}')">Delete</button>
+          <button class="needs-edit btn btn-danger btn-sm" onclick="deleteDissemPlan('${d.id}')">Delete</button>
         </div>
       </div>`).join('');
   } catch(e) { el.innerHTML = '<div style="color:var(--red);padding:20px;">Failed to load plans.</div>'; }
@@ -3107,7 +3205,7 @@ async function saveDisseminationPlan() {
     responsible:  document.getElementById('dis-responsible')?.value,
     due_date:     document.getElementById('dis-due')?.value || null,
     status:       document.getElementById('dis-status')?.value,
-    budget_usd:   parseFloat(document.getElementById('dis-budget')?.value) || null,
+    budget_usd:   num(document.getElementById('dis-budget')?.value),
   };
   try {
     const r = await apiPost('/api/dissemination', payload);
@@ -3163,7 +3261,7 @@ async function loadEvaluations() {
           ${ev.ethics_approval && ev.ethics_approval!=='not_required' ? `<span style="color:var(--amber);">Ethics: ${esc(ev.ethics_approval)}</span>` : ''}
         </div>
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-          <button class="btn btn-danger btn-sm" onclick="deleteEvaluation('${ev.id}')">Delete</button>
+          <button class="needs-edit btn btn-danger btn-sm" onclick="deleteEvaluation('${ev.id}')">Delete</button>
         </div>
       </div>`).join('');
   } catch(e) { el.innerHTML = '<div style="color:var(--red);padding:20px;">Failed to load evaluations.</div>'; }
@@ -3190,7 +3288,7 @@ async function saveEvaluation() {
     conductor:    document.getElementById('ev-conductor')?.value,
     timing:       document.getElementById('ev-timing')?.value,
     planned_date: document.getElementById('ev-date')?.value || null,
-    budget_usd:   parseFloat(document.getElementById('ev-budget')?.value) || null,
+    budget_usd:   num(document.getElementById('ev-budget')?.value),
     ethics_approval: document.getElementById('ev-ethics')?.value,
     sample_size:  document.getElementById('ev-sample')?.value,
   };

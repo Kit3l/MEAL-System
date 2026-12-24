@@ -56,6 +56,25 @@ In Supabase, under **Authentication**:
 - **Request limits:** near the top of `api.js`. Currently 600 requests per person and 3,000 per internet address every 15 minutes.
 - **Showing anything a user typed:** always pass it through `esc()`, and links through `safeUrl()`, in `public/index.html`. This stops typed text from running as code.
 
+## Database changes
+
+Changes made after `meal_schema.sql` are in `migrations/`. Run each file once in the Supabase SQL Editor, oldest first.
+
+Deleting a project hides it and its records but keeps them in the database. The deletion file shows how to bring one back.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| Admin | Everything, including deleting projects and managing people |
+| M&E officer, project manager | Add and edit everything, but not delete projects |
+| Field officer | View, and update actuals and achievement status |
+| Viewer | View and export |
+
+Anyone without a role is a viewer. Invite people in Supabase under **Authentication > Users**, then set their role on the **People** page, which only admins see. The rules live in the "Roles" part of `api.js`. The page only hides buttons.
+
+The first admins are added in the SQL Editor. See `migrations/2026-12-24_user_roles.sql`.
+
 ## Scheduled jobs
 
 These run inside `api.js`, in the server's time zone:
@@ -70,9 +89,6 @@ Kobo should send submissions to `/api/kobo/webhook` with a custom HTTP header na
 
 ## Known gaps
 
-- Every signed-in user can edit and delete. There are no roles yet.
-- Deleting a project only marks it as closed, so it stays in the lists.
-- A value of 0 can be saved as empty.
 - Kobo submissions for the same indicator and month replace each other, and do not update the indicator's overall total. Fix this before connecting Kobo.
 - The app has no screen for linking a project to its Kobo form, which the daily sync needs.
 - `meal_schema.sql` is missing tables the API uses, including attachments, media links, logframe rows, evaluations and dissemination plans. Do not use it to rebuild the database.
