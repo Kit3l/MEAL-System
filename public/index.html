@@ -1242,6 +1242,12 @@ const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
 
 (async () => {
+  // A file link from an exported report: remember it, in case the reader has to sign in first
+  const linkedFile = new URLSearchParams(location.search).get('file');
+  if (linkedFile) {
+    sessionStorage.setItem('open-file', linkedFile);
+    history.replaceState(null, '', location.pathname);
+  }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { window.location.href = 'login.html'; return; }
   const user = session.user;
@@ -1250,6 +1256,9 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
   document.getElementById('user-avatar').title = `Signed in as ${user.email}. Click to sign out`;
   startInactivityTracking(); // begin inactivity countdown
   loadMyRole(user);
+  const fileToOpen = sessionStorage.getItem('open-file');
+  sessionStorage.removeItem('open-file');
+  if (fileToOpen) downloadFile(fileToOpen);
 })();
 
 // ── ROLES ──
@@ -1744,6 +1753,20 @@ function onDocFileChosen(docType) {
   }
 }
 
+// ── OPENING FILES ──
+// Early attachments recorded a name but never stored the file
+const hasFile = d => (d.file_path || '').startsWith('projects/');
+// For exported reports: opens the app, which downloads the file once the reader is signed in
+const fileAddress = id => location.origin + '/index.html?file=' + encodeURIComponent(id);
+
+async function downloadFile(id) {
+  try {
+    const r = await apiGet('/api/documents/' + encodeURIComponent(id) + '/link');
+    if (!r.success) throw new Error(r.error);
+    location.href = r.data.url; // sent as a download, so the app stays open
+  } catch (e) { showToast('Could not open the file: ' + e.message, 'error'); }
+}
+
 // Uploads a file, then records it against the project (or one of its activities). Throws if either step fails.
 async function uploadFile(projectId, file, docType, activityId = null) {
   const url = await apiPost('/api/projects/' + projectId + '/documents/upload-url', {
@@ -1754,7 +1777,7 @@ async function uploadFile(projectId, file, docType, activityId = null) {
   if (!put.ok) throw new Error('The file could not be stored');
   const saved = await apiPost('/api/projects/' + projectId + '/documents', {
     file_name: file.name, file_size: file.size, file_type: file.type,
-    file_path: url.data.file_path, public_url: url.data.public_url,
+    file_path: url.data.file_path,
     document_type: docType, activity_id: activityId,
   });
   if (!saved.success) throw new Error(saved.error || 'The file was stored but not recorded');
@@ -2089,9 +2112,9 @@ function renderDetailDocuments(docs) {
       <span class="doc-type-badge doc-type-${esc(d.document_type||'other')}">${typeLabel[d.document_type]||'Other'}</span>
       <span class="doc-name">${esc(d.file_name||'Document')}</span>
       <span class="doc-size">${d.file_size ? (d.file_size/1024).toFixed(0)+'KB' : ''}</span>
-      ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
+      ${hasFile(d) ? `<button class="btn btn-ghost btn-sm" style="flex-shrink:0;" onclick="downloadFile('${esc(d.id)}')">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
-      </a>` : ''}
+      </button>` : ''}
       <button class="needs-edit btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteProjectDocument('${d.id}')" aria-label="Delete">✕</button>
     </div>`).join('');
 }
@@ -2265,7 +2288,7 @@ async function loadEpAttachments(activityId) {
     el.innerHTML = items.map(a => `
       <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-        ${a.public_url ? `<a href="${safeUrl(a.public_url)}" target="_blank" rel="noopener" style="flex:1;font-size:12px;color:var(--forest);">${esc(a.file_name || a.file_path)}</a>` : `<span style="flex:1;font-size:12px;color:var(--text-primary);">${esc(a.file_name || a.file_path)} (name only, no file)</span>`}
+        ${hasFile(a) ? `<button onclick="downloadFile('${esc(a.id)}')" style="flex:1;text-align:left;font:inherit;font-size:12px;color:var(--forest);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;">${esc(a.file_name || a.file_path)}</button>` : `<span style="flex:1;font-size:12px;color:var(--text-primary);">${esc(a.file_name || a.file_path)} (name only, no file)</span>`}
         <span style="font-size:11px;color:var(--text-muted);">${a.file_size ? (a.file_size/1024).toFixed(0)+'KB' : ''}</span>
         <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="deleteEpAttachment('${a.id}','${activityId}')" aria-label="Delete">✕</button>
       </div>`).join('');
@@ -2364,9 +2387,9 @@ async function loadEpProjectDocs() {
         <span class="doc-type-badge doc-type-${esc(d.document_type||'other')}">${typeLabel[d.document_type]||'Other'}</span>
         <span class="doc-name">${esc(d.file_name||'Document')}</span>
         <span class="doc-size">${d.file_size ? (d.file_size/1024).toFixed(0)+'KB' : ''}</span>
-        ${d.public_url ? `<a href="${safeUrl(d.public_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="flex-shrink:0;">
+        ${hasFile(d) ? `<button class="btn btn-ghost btn-sm" style="flex-shrink:0;" onclick="downloadFile('${esc(d.id)}')">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
-        </a>` : ''}
+        </button>` : ''}
         <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteEpProjectDoc('${d.id}')" aria-label="Delete">✕</button>
       </div>`).join('');
   } catch { el.innerHTML = '<div style="color:var(--red);font-size:13px;">Failed to load documents.</div>'; }
@@ -2556,7 +2579,7 @@ function exportExcel() {
   const docs = (p.project_documents||[]).map(d => ({
     'Document Type': d.document_type === 'logframe' ? 'Logframe' : d.document_type === 'gantt' ? 'Gantt Chart' : 'Other',
     'File Name': d.file_name || '—',
-    'Download Link': d.public_url || '—',
+    'Download Link': hasFile(d) ? fileAddress(d.id) : '—',
     'Uploaded': d.created_at ? new Date(d.created_at).toLocaleDateString() : '—',
   }));
   if (docs.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(docs), 'Documents');
@@ -2575,7 +2598,7 @@ function exportPDF() {
   ${(p.project_documents||[]).map(d => `<tr>
     <td>${typeLabel[d.document_type]||'Other'}</td>
     <td>${esc(d.file_name||'—')}</td>
-    <td>${d.public_url ? `<a href="${safeUrl(d.public_url)}" style="color:#006432;">Download</a>` : '—'}</td>
+    <td>${hasFile(d) ? `<a href="${esc(fileAddress(d.id))}" style="color:#006432;">Download (sign-in needed)</a>` : '—'}</td>
   </tr>`).join('')}
   </tbody></table>` : '';
 

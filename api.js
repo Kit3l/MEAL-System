@@ -543,7 +543,7 @@ app.get("/api/projects/:id/documents", async (req, res) => {
  * POST /api/projects/:id/documents/upload-url
  * Generate a Supabase Storage presigned upload URL for the project-documents bucket.
  * Body: { file_name, file_type, document_type }
- * Returns: { upload_url, file_path, public_url }
+ * Returns: { upload_url, token, file_path }
  */
 app.post("/api/projects/:id/documents/upload-url", async (req, res) => {
   const { file_name, file_type, document_type = "other" } = req.body;
@@ -561,16 +561,10 @@ app.post("/api/projects/:id/documents/upload-url", async (req, res) => {
 
     if (error) return dbErr(res, error);
 
-    // Build the public URL for later download
-    const { data: urlData } = supabase.storage
-      .from("project-documents")
-      .getPublicUrl(filePath);
-
     ok(res, {
       upload_url: data.signedUrl,
       token:      data.token,
       file_path:  filePath,
-      public_url: urlData.publicUrl,
     });
   } catch (e) { err(res, e.message); }
 });
@@ -578,7 +572,7 @@ app.post("/api/projects/:id/documents/upload-url", async (req, res) => {
 /**
  * POST /api/projects/:id/documents
  * Save document metadata after frontend confirms upload to Storage.
- * Body: { file_name, file_size, file_type, file_path, public_url, document_type }
+ * Body: { file_name, file_size, file_type, file_path, document_type, activity_id }
  */
 app.post("/api/projects/:id/documents", async (req, res) => {
   try {
@@ -594,6 +588,27 @@ app.post("/api/projects/:id/documents", async (req, res) => {
       .single();
     if (error) return dbErr(res, error);
     ok(res, data, 201);
+  } catch (e) { err(res, e.message); }
+});
+
+/**
+ * GET /api/documents/:id/link
+ * Files are private, so opening one needs a link that works for five minutes only.
+ */
+app.get("/api/documents/:id/link", async (req, res) => {
+  try {
+    const { data: doc, error } = await supabase
+      .from("attachments")
+      .select("file_name, file_path, project_id")
+      .eq("id", req.params.id)
+      .maybeSingle();
+    if (error) return dbErr(res, error);
+    if (!doc || (await deletedProjectIds()).has(doc.project_id)) return err(res, "File not found", 404);
+    const { data, error: linkError } = await supabase.storage
+      .from("project-documents")
+      .createSignedUrl(doc.file_path, 300, { download: doc.file_name || true });
+    if (linkError) return err(res, "This file is no longer in storage. Please upload it again.", 404);
+    ok(res, { url: data.signedUrl });
   } catch (e) { err(res, e.message); }
 });
 
